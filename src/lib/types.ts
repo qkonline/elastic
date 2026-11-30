@@ -147,7 +147,7 @@ export interface Settings {
   flexStart: boolean;
   /** Has been through the welcome / first-visit setup. */
   onboarded: boolean;
-  /** Habits in the Checklist, mixed with checks, or in a section of their own. */
+  /** Habits in the Checklist, mixed with checks, or in a section of their own. Shared. */
   habitsPlace: 'checklist' | 'separate';
   /** The Checklist as a vertical list (folds above 3) or a row of chips that scrolls sideways. Per device. */
   checklistLayout: 'list' | 'row';
@@ -307,6 +307,7 @@ export const SHARED_SETTINGS = [
   'reviewDay',
   'reviewAt',
   'defLength',
+  'habitsPlace',
 ] as const;
 
 /** The shared part of the settings. */

@@ -6,6 +6,7 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fromPaths, Hlc, type Kind, merge, newer, type Paths, toPaths } from '../../shared/lww';
 import type { Planner } from './planner.svelte';
+import { DEFAULT_SETTINGS, type Settings } from './types';
 
 interface Rec {
   kind: string;
@@ -97,13 +98,14 @@ const devices: Device[] = [];
 const TODAY = '2026-10-17';
 
 /** A device with its own database and its own copy of every module, signed in to the account. */
-async function device(opts: { fresh?: boolean } = {}): Promise<Device> {
+async function device(opts: { fresh?: boolean; settings?: Partial<Settings> } = {}): Promise<Device> {
   vi.resetModules();
   globalThis.indexedDB = new IDBFactory();
   const db = await import('./db');
   const { Planner } = await import('./planner.svelte');
   const session = { token: 't', user: { id: 'u', email: null }, device: `d${devices.length}` };
   await db.putMeta('account', session);
+  if (opts.settings) await db.putSettings({ ...DEFAULT_SETTINGS, onboarded: true, ...opts.settings });
   if (opts.fresh) await db.markAll(new Hlc('setup').now());
   const p = new Planner();
   await p.init();
@@ -294,10 +296,20 @@ describe('sync', () => {
   it('shares how days work, but not the theme', async () => {
     const a = await device({ fresh: true });
     const b = await device();
-    a.p.setSettings({ clock24: true, themePref: 'dark' });
+    a.p.setSettings({ clock24: true, themePref: 'dark', habitsPlace: 'separate', checklistLayout: 'row' });
     await settle();
     expect(b.p.settings.clock24).toBe(true);
+    expect(b.p.settings.habitsPlace).toBe('separate');
     expect(b.p.settings.themePref).toBe('match');
+    expect(b.p.settings.checklistLayout).toBe('list');
+  });
+
+  it('sends where habits sit once, from a device that had them in their own section', async () => {
+    const a = await device({ fresh: true });
+    const b = await device({ settings: { habitsPlace: 'separate' } });
+    expect(b.p.settings.habitsPlace).toBe('separate');
+    expect(a.p.settings.habitsPlace).toBe('separate');
+    expect(await b.db.getMeta('habitsShared')).toBe(true);
   });
 
   it('brings repeating tasks to the other device', async () => {

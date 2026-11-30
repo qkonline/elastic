@@ -528,6 +528,7 @@ export class Planner {
     const session = this.session;
     if (session) {
       // Signed in before devices noted whose plan they hold: it's this account's.
+      await this.shareHabitsPlace();
       if (!(await db.getMeta('owner').catch(() => null))) void db.putMeta('owner', session.user.id);
       void this.boardo.load();
       void this.sync.start(session);
@@ -1129,6 +1130,27 @@ export class Planner {
     if (!Object.keys(patch).length) return;
     await db.commit([{ kind, key, patch }], !!this.session);
     if (this.session) this.sync.kick();
+  }
+
+  /**
+   * Where habits sit was each device's own until 30 Nov 2026. A device that had moved them to
+   * their own section sends that once, so the account's other devices follow without picking
+   * it again (the default needs no sending).
+   */
+  private async shareHabitsPlace(): Promise<void> {
+    try {
+      if (await db.getMeta('habitsShared')) return;
+      if (this.settings.habitsPlace === 'separate')
+        await this.saveRecord(
+          'settings',
+          'main',
+          sharedSettings({ ...this.settings, habitsPlace: 'checklist' }),
+          sharedSettings(this.settings),
+        );
+      await db.putMeta('habitsShared', true);
+    } catch (e) {
+      console.error('Could not share where habits sit', e);
+    }
   }
 
   private saveFailed(e: unknown): void {

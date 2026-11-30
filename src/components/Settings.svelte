@@ -253,7 +253,7 @@
         <section class="group" aria-label="Display">
           <div class="card">
             <div class="setting">
-              <span class="ol">Theme</span>
+              <span class="ol">Theme{@render here()}</span>
               <div class="segs">
                 {#each THEMES as [k, l] (k)}
                   <button aria-pressed={V.themePref === k} onclick={() => pick('themePref', k)}>{l}</button>
@@ -277,7 +277,7 @@
               </div>
             </div>
             <div class="setting">
-              <span class="ol">Checklist</span>
+              <span class="ol">Checklist{@render here()}</span>
               <div class="segs">
                 <button aria-pressed={V.checklistLayout === 'list'} onclick={() => pick('checklistLayout', 'list')}
                   >A list</button
@@ -355,7 +355,7 @@
         <section class="card g12" aria-label="Alerts">
           <div class="alert">
             <div class="aw">
-              <span class="ct">Sound</span>
+              <span class="ct">Sound{@render here()}</span>
               <span class="muted">Two soft notes when time's up, one before a fixed time. Phones also vibrate.</span>
             </div>
             <button
@@ -370,7 +370,7 @@
           </div>
           <div class="alert">
             <div class="aw">
-              <span class="ct">Notifications</span>
+              <span class="ct">Notifications{@render here()}</span>
               <span class="muted">{notifyText}</span>
             </div>
             <button
@@ -398,7 +398,7 @@
             </div>
           </div>
           <div class="setting">
-            <span class="ol">Reminder to end your day, at the wrap-up</span>
+            <span class="ol">Reminder to end your day, at the wrap-up{@render here()}</span>
             <div class="row">
               {#each [true, false] as on (on)}
                 <button class="chip" aria-pressed={V.endRemind === on} onclick={() => pick('endRemind', on)}
@@ -529,6 +529,9 @@
     </div>
   {/if}
 </div>
+
+<!-- Signed in, most settings go to every device: these stay on the one they're set on. -->
+{#snippet here()}{#if P.session}<span class="here">On this device</span>{/if}{/snippet}
 
 {#snippet glyph(id: Tab)}
   <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" class="glyph">
@@ -815,6 +818,15 @@
   .ol {
     font: 400 13px/1 var(--font);
     color: var(--muted);
+  }
+  .here {
+    margin-left: 8px;
+    padding: 2px 6px;
+    border-radius: var(--r-sm);
+    background: var(--sunk);
+    font: 500 12px/1 var(--font);
+    color: var(--muted);
+    vertical-align: 1px;
   }
   .row {
     display: flex;
