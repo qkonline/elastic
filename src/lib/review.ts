@@ -7,8 +7,8 @@ import type { DayAt } from './habits';
 import { MONTHS, quarterOf, quarterRange, addQuarters } from './goals';
 import { countsAsTask, DAY_OVER, isPartial, worked } from './schedule';
 import { addDays, dayDiff, keyDate, mondayOf } from './time';
-import type { Hue, Review, ReviewNumbers } from './types';
-import { untimed } from './types';
+import type { Hue, Item, List, Review, ReviewNumbers } from './types';
+import { MY_TASKS, untimed, withMine } from './types';
 
 /** ISO week id, '2026-W42': weeks run Monday to Sunday, and belong to the year their Thursday is in. */
 export function weekId(key: string): string {
@@ -35,7 +35,14 @@ export function weekSpan(from: string, to: string): string {
 }
 
 /** The numbers for the days from `from` to `to` (up to today; `n` minutes into today). */
-export function reviewNumbers(dayAt: DayAt, from: string, to: string, today: string, n: number): ReviewNumbers {
+export function reviewNumbers(
+  dayAt: DayAt,
+  from: string,
+  to: string,
+  today: string,
+  n: number,
+  lists: List[] = [],
+): ReviewNumbers {
   const out: ReviewNumbers = {
     days: 0,
     daysStarted: 0,
@@ -51,6 +58,9 @@ export function reviewNumbers(dayAt: DayAt, from: string, to: string, today: str
     longDays: 0,
   };
   const tasks = new Map<string, { hue: Hue; min: number }>();
+  const all = withMine(lists);
+  const listOf = (it: Item) => all.find((l) => l.id === (it.listId || MY_TASKS)) ?? all.find((l) => l.id === MY_TASKS)!;
+  const perList = new Map<string, number>();
   const moved = new Map<string, number>();
   const weeks = new Map<string, number>();
   for (let k = from; k <= to && k <= today; k = addDays(k, 1)) {
@@ -82,6 +92,8 @@ export function reviewNumbers(dayAt: DayAt, from: string, to: string, today: str
       if (w > 0) {
         const t = tasks.get(it.title);
         tasks.set(it.title, { hue: it.hue, min: (t?.min ?? 0) + w });
+        const l = listOf(it).id;
+        perList.set(l, (perList.get(l) ?? 0) + w);
       }
       weeks.set(mondayOf(k), (weeks.get(mondayOf(k)) ?? 0) + w);
       if (it.endedAt != null) lastEnd = Math.max(lastEnd, it.endedAt);
@@ -99,6 +111,14 @@ export function reviewNumbers(dayAt: DayAt, from: string, to: string, today: str
   const rest = byTask.length > TASK_ROWS + 1 ? byTask.splice(TASK_ROWS) : [];
   if (rest.length) byTask.push({ title: null, hue: null, min: rest.reduce((n, t) => n + t.min, 0) });
   out.byTask = byTask.map((t) => ({ ...t, min: Math.round(t.min) })).filter((t) => t.min > 0);
+  if (all.length > 1)
+    out.byList = [...perList]
+      .map(([id, min]) => {
+        const l = all.find((x) => x.id === id)!;
+        return { name: l.name, hue: l.hue, min: Math.round(min) };
+      })
+      .filter((x) => x.min > 0)
+      .sort((a, b) => b.min - a.min);
   out.postponed = [...moved]
     .map(([title, times]) => ({ title, times }))
     .sort((a, b) => b.times - a.times)

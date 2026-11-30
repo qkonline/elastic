@@ -8,13 +8,13 @@
 // `applyRemote`. Plain writes (`putDays`…, `replaceAll` without a clock) send nothing.
 
 import { type Clock, diff, fromPaths, type Kind, merge, type Paths, stamp, toPaths, latest } from '../../shared/lww';
-import { normalizeDay, normalizeGoal, normalizeReview, normalizeSeries } from './backup';
+import { normalizeDay, normalizeGoal, normalizeList, normalizeReview, normalizeSeries } from './backup';
 import type { AlertGroup } from './reminders';
-import type { Day, Goal, Review, Series, Settings } from './types';
+import type { Day, Goal, List, Review, Series, Settings } from './types';
 import { sharedSettings } from './types';
 
 const DB_NAME = 'elastic-day';
-const VERSION = 4;
+const VERSION = 5;
 
 /**
  * A record as the account knows it: a day (by key), a repeating series, a goal or a review (by
@@ -40,6 +40,8 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
       if (!db.objectStoreNames.contains('goals')) db.createObjectStore('goals', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('reviews')) db.createObjectStore('reviews', { keyPath: 'id' });
+      // v5 (30 Nov 2026): the person's lists.
+      if (!db.objectStoreNames.contains('lists')) db.createObjectStore('lists', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('replicas')) db.createObjectStore('replicas');
       if (!db.objectStoreNames.contains('pending')) db.createObjectStore('pending');
       // v3 kept the version last agreed with the account and an outbox of records changed since.
@@ -100,8 +102,8 @@ const txDone = (tx: IDBTransaction) =>
     tx.onabort = () => reject(tx.error ?? new Error('Transaction aborted'));
   });
 
-type StoreName = 'days' | 'series' | 'meta' | 'goals' | 'reviews' | 'replicas' | 'pending';
-type DataStore = 'days' | 'series' | 'meta' | 'goals' | 'reviews';
+type StoreName = 'days' | 'series' | 'meta' | 'goals' | 'reviews' | 'lists' | 'replicas' | 'pending';
+type DataStore = 'days' | 'series' | 'meta' | 'goals' | 'reviews' | 'lists';
 
 async function store(name: StoreName, mode: IDBTransactionMode) {
   return (await begin(name, mode)).objectStore(name);
@@ -154,6 +156,10 @@ export async function getReviews(): Promise<Review[]> {
   return done((await store('reviews', 'readonly')).getAll());
 }
 
+export async function getLists(): Promise<List[]> {
+  return done((await store('lists', 'readonly')).getAll());
+}
+
 export async function getSettings(): Promise<Partial<Settings> | undefined> {
   return done((await store('meta', 'readonly')).get('settings'));
 }
@@ -175,12 +181,14 @@ const STORE_OF: Record<RecordKind, DataStore> = {
   settings: 'meta',
   goal: 'goals',
   review: 'reviews',
+  list: 'lists',
 };
 const KINDS: [RecordKind, DataStore][] = [
   ['day', 'days'],
   ['series', 'series'],
   ['goal', 'goals'],
   ['review', 'reviews'],
+  ['list', 'lists'],
 ];
 
 /** A record as it's synced: settings are only the shared ones. */
@@ -195,6 +203,7 @@ function built(kind: RecordKind, key: string, replica: Paths): unknown {
   if (kind === 'series') return normalizeSeries(doc, 0);
   if (kind === 'goal') return normalizeGoal(doc);
   if (kind === 'review') return normalizeReview(doc);
+  if (kind === 'list') return normalizeList(doc);
   return doc;
 }
 
@@ -258,7 +267,7 @@ export interface Change {
   patch: Paths;
 }
 
-const ALL: StoreName[] = ['days', 'series', 'meta', 'goals', 'reviews', 'replicas', 'pending'];
+const ALL: StoreName[] = ['days', 'series', 'meta', 'goals', 'reviews', 'lists', 'replicas', 'pending'];
 
 /**
  * Changes made here: each into its record's replica, the record rebuilt from that and saved, and
@@ -300,6 +309,8 @@ export async function applyRemote(recs: Change[]): Promise<string[]> {
   const tx = await begin(ALL, 'readwrite');
   const done_ = txDone(tx);
   for (const r of recs) {
+    // A kind of record this version doesn't know (from a newer one): leave it for the update.
+    if (!(r.kind in STORE_OF)) continue;
     const id = recId(r.kind, r.key);
     const before = await replicaIn(tx, r.kind, r.key);
     const replica = merge(before, r.patch);
@@ -381,7 +392,14 @@ export async function markAll(clock: Clock, only?: string[]): Promise<void> {
  * forgotten. The account and the sync state in `meta` stay.
  */
 export async function replaceAll(
-  data: { days: Day[]; series: Series[]; settings: Settings | null; goals?: Goal[]; reviews?: Review[] },
+  data: {
+    days: Day[];
+    series: Series[];
+    settings: Settings | null;
+    goals?: Goal[];
+    reviews?: Review[];
+    lists?: List[];
+  },
   clock?: Clock,
 ): Promise<void> {
   const tx = await begin(ALL, 'readwrite');
@@ -392,6 +410,7 @@ export async function replaceAll(
     ['series', data.series],
     ['goal', data.goals ?? []],
     ['review', data.reviews ?? []],
+    ['list', data.lists ?? []],
   ];
   for (const [kind, rows] of lists)
     for (const r of rows) next[recId(kind, String(r.key ?? r.id))] = [kind, String(r.key ?? r.id), r];

@@ -120,6 +120,10 @@ export const savingPart = {
       this.reviews = await db.getReviews();
       return;
     }
+    if (m.t === 'lists') {
+      this.lists = await db.getLists();
+      return;
+    }
     if (m.t === 'settings') {
       const s = await db.getSettings();
       if (!s) return;
@@ -195,6 +199,7 @@ export const savingPart = {
     if (ids.some((id) => id.startsWith('series:'))) msgs.push({ t: 'series' });
     if (ids.some((id) => id.startsWith('goal:'))) msgs.push({ t: 'goals' });
     if (ids.some((id) => id.startsWith('review:'))) msgs.push({ t: 'reviews' });
+    if (ids.some((id) => id.startsWith('list:'))) msgs.push({ t: 'lists' });
     if (keys.length) msgs.push({ t: 'days', keys });
     if (keys.some((k) => !(k in this.days) && k < this.today)) void this.loadPast();
     this.landing = this.landing.then(async () => {
@@ -279,17 +284,19 @@ export const savingPart = {
     // Everything is read first and swapped in at once: meanwhile the plan on screen stays as it
     // was, rather than a day rebuilt from repeating tasks that a tap could save over the real one.
     const keys = [...new Set([this.viewKey, this.today, addDays(this.today, 1), SOMEDAY, ...this.weekKeys])];
-    const [s, series, goals, reviews, recent, got] = await Promise.all([
+    const [s, series, goals, reviews, lists, recent, got] = await Promise.all([
       db.getSettings(),
       db.getAllSeries(),
       db.getGoals(),
       db.getReviews(),
+      db.getLists(),
       db.getDays(addDays(this.today, -RECENT_DAYS), addDays(this.today, -1)),
       Promise.all(keys.map((k) => db.getDay(k))),
     ]);
     this.dropPending();
     this.goals = goals;
     this.reviews = reviews;
+    this.lists = lists;
     this.settings = s ? stored(s) : { ...DEFAULT_SETTINGS };
     this.series = series;
     const days: Record<string, Day> = {};

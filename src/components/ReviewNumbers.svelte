@@ -2,7 +2,8 @@
   import { dL, keyDate } from '../lib/time';
   import { hueColor, hueName, type Hue, type ReviewNumbers } from '../lib/types';
 
-  // A stretch of days in numbers: time logged and where it went, tasks done, habits kept, what
+  // A stretch of days in numbers: time logged and where it went (by list, once there are lists,
+  // then by task), tasks done, habits kept, what
   // kept being moved, and days that ran long. A quarter also shows its weeks side by side.
   let { numbers: x }: { numbers: ReviewNumbers } = $props();
 
@@ -48,6 +49,30 @@
       </div>
     {/if}
   </div>
+
+  {#if x.byList?.length}
+    {@const lt = Math.max(
+      1,
+      x.byList.reduce((s, r) => s + r.min, 0),
+    )}
+    <div class="part">
+      <span class="lbl">By list</span>
+      <div class="stack" aria-hidden="true">
+        {#each x.byList as r, i (i)}
+          <span style:width="{(r.min / lt) * 100}%" style:background={hueColor(r.hue)}></span>
+        {/each}
+      </div>
+      <ul class="legend">
+        {#each x.byList as r, i (i)}
+          <li>
+            <i style:background={hueColor(r.hue)}></i>
+            <span class="n">{r.name}</span>
+            <span class="v">{dL(r.min)}</span>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
 
   {#if rows.length}
     <div class="part">

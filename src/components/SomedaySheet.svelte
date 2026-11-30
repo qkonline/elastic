@@ -66,7 +66,7 @@
         {#if it.kind === 'check'}<span class="box"></span>{:else}<KindMark kind={it.kind} hue={it.hue} size={16} />{/if}
       </span>
       <div class="ht">
-        <span class="kind">{kindName} on Someday</span>
+        <span class="kind">{kindName} with no day yet</span>
         <h2 class="title">{it.title}</h2>
       </div>
       <button class="close-x" aria-label="Close" onclick={() => P.closeSheet()}>×</button>
@@ -113,8 +113,18 @@
         {#if it.kind !== 'buffer'}
           <div>
             <dt>Colour</dt>
-            <dd><i class="sw" style:background={hueColor(it.hue)}></i>{hueName(it.hue)}</dd>
+            <dd>
+              <i class="sw" style:background={hueColor(it.hue)}></i>{it.listHue && P.allLists.length > 1
+                ? `${P.listOf(it).name}'s colour`
+                : hueName(it.hue)}
+            </dd>
           </div>
+          {#if P.allLists.length > 1 && !it.card}
+            <div>
+              <dt>List</dt>
+              <dd>{P.listOf(it).name}</dd>
+            </div>
+          {/if}
         {/if}
       </dl>
     </div>

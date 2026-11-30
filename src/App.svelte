@@ -22,8 +22,10 @@
   import PullIndicator from './components/PullIndicator.svelte';
   import ReorderAsk from './components/ReorderAsk.svelte';
   import SkipAsk from './components/SkipAsk.svelte';
-  import Someday from './components/Someday.svelte';
-  import SomedayColumn from './components/SomedayColumn.svelte';
+  import ListFilter from './components/ListFilter.svelte';
+  import ListsColumn from './components/ListsColumn.svelte';
+  import ListsLink from './components/ListsLink.svelte';
+  import ListsScreen from './components/ListsScreen.svelte';
   import SomedaySheet from './components/SomedaySheet.svelte';
   import RunningElsewhere from './components/RunningElsewhere.svelte';
   import StartDay from './components/StartDay.svelte';
@@ -137,13 +139,13 @@
   $effect(() => {
     document.documentElement.classList.toggle('docked', docked);
   });
-  // Beside Today's plan, with nothing open there: Someday and the next few days (an open task
-  // covers it). Narrower, Someday folds away at the foot of Today instead.
+  // Beside Today's plan, with nothing open there: the lists (an open task covers them).
+  // Narrower, a bar at the foot of Today opens the Lists screen instead.
   const sideCol = $derived(dockable.current && P.ready && !P.signInFirst && P.screen.type === 'today');
   $effect(() => {
     document.documentElement.classList.toggle('side-col', sideCol);
   });
-  const somedayHere = $derived(!dockable.current && P.isToday && P.someday.length > 0);
+  const listsHere = $derived(!dockable.current && P.isToday);
   // Docked, there's no scrim: a click on the page beside the panel closes it, as × does. Not a
   // click on something to use (another task opens in its place, a tick just ticks), not the end
   // of a drag or a hold, and not while something is typed in the panel (its Edit form, a
@@ -180,7 +182,7 @@
     reorder: 'Later days',
     skip: 'Skip',
     card: 'Project card',
-    someday: 'Someday task',
+    someday: 'Task with no day yet',
   } as const;
 </script>
 
@@ -217,6 +219,8 @@
       >
         {#if P.screen.type === 'habits'}
           <HabitsScreen />
+        {:else if P.screen.type === 'lists'}
+          <ListsScreen />
         {:else if P.screen.type === 'goals'}
           {#key P.screen.quarter}<Goals start={P.screen.quarter} />{/key}
         {:else if P.screen.type === 'review'}
@@ -257,11 +261,12 @@
                 {:else if P.day.items.length === 0}
                   <Projects />
                   <EmptyState />
-                  {#if somedayHere}<Someday />{/if}
+                  {#if listsHere}<ListsLink />{/if}
                 {:else}
                   <!-- Before Start my day the plan is dimmed, but stays editable. -->
                   <div class="plan" class:waiting={P.startPending}>
                     <DayTimes />
+                    <ListFilter />
                     {#if P.settings.habitsPlace === 'separate'}
                       <Checklist mode="habits" />
                       <Checklist mode="checks" />
@@ -270,7 +275,7 @@
                     {/if}
                     <Projects />
                     {#if timed || !P.locked}<Timeline />{/if}
-                    {#if somedayHere}<Someday />{/if}
+                    {#if listsHere}<ListsLink />{/if}
                   </div>
                 {/if}
                 {#if P.view === 'day'}<DayFooter />{/if}
@@ -286,7 +291,7 @@
 
     <div inert={covered}>
       <BottomBar /><SideNav />
-      {#if sideCol}<SomedayColumn />{/if}
+      {#if sideCol}<ListsColumn />{/if}
     </div>
 
     {#if P.sheet && shownSheet}
@@ -307,6 +312,7 @@
               min={shownSheet.min}
               someday={shownSheet.someday}
               preset={shownSheet.preset}
+              listId={shownSheet.listId}
             />
           {:else if shownSheet.type === 'hours'}
             <DayHours />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeItem, normalizeSettings } from './backup';
+import { normalizeItem, normalizeSettings, parseBackup } from './backup';
 import { DEFAULT_SETTINGS, hueColor, inkOn, isHue, sharedSettings } from './types';
 
 describe('task colours', () => {
@@ -34,5 +34,27 @@ describe('the length new tasks start with', () => {
     expect(normalizeSettings({ defLength: -5 }).defLength).toBe(0);
     expect(normalizeSettings({ defLength: 'x' }).defLength).toBe(0);
     expect(sharedSettings({ ...DEFAULT_SETTINGS, defLength: 30 })).toMatchObject({ defLength: 30 });
+  });
+});
+
+describe('lists in a backup', () => {
+  it('keeps lists and which list a task is in, and drops what is off', () => {
+    const res = parseBackup(
+      JSON.stringify({
+        app: 'elastic-day',
+        version: 3,
+        settings: { defList: 'w' },
+        series: [],
+        days: [{ key: '2026-09-25', items: [{ id: 'a', title: 'Report', min: 30, listId: 'w', listHue: true }] }],
+        lists: [{ id: 'w', name: ' Work ', hue: 'indigo', order: 1 }, { name: 'no id' }, { id: 'x', hue: 'plaid' }],
+      }),
+    );
+    if (!('kind' in res) || res.kind !== 'full') throw new Error('not read');
+    expect(res.lists).toEqual([
+      { id: 'w', name: 'Work', hue: 'indigo', order: 1 },
+      { id: 'x', name: 'Untitled', hue: 'cyan', order: 2 },
+    ]);
+    expect(res.settings.defList).toBe('w');
+    expect(res.days[0].items[0]).toMatchObject({ listId: 'w', listHue: true });
   });
 });

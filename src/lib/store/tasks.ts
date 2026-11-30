@@ -19,7 +19,7 @@ import {
 import { sampleItems } from '../sample';
 import { addDays, minutesInto } from '../time';
 import type { Day, Habit, Hue, Item, Kind, Series } from '../types';
-import { isDayKey, SOMEDAY, untimed } from '../types';
+import { isDayKey, MY_TASKS, SOMEDAY, untimed } from '../types';
 import { type TaskForm, type Sheet, SERIES_DELAY, SERIES_FIELDS } from './base';
 import type { Planner } from '../planner.svelte';
 
@@ -39,9 +39,12 @@ export const tasksPart = {
       on?: string;
       /** More to add: New task stays open. */
       more?: boolean;
+      /** Its list, and whether its colour follows the list's. */
+      listId?: string;
+      listHue?: boolean;
     },
   ): Promise<void> {
-    const { repeat: asked, habit, ends, on, more, ...fields } = o;
+    const { repeat: asked, habit, ends, on, more, listId, listHue, ...fields } = o;
     // A habit always repeats: on its days, or every day for one due a number of times a week.
     const repeat =
       o.kind === 'habit' ? (habit?.per === 'day' && asked && asked !== 'Once' ? asked : 'Every day') : asked;
@@ -50,6 +53,8 @@ export const tasksPart = {
       min: untimed(o.kind) ? 0 : o.min,
       fixedAt: o.kind === 'fixed' ? o.fixedAt : null,
       ...(o.kind === 'habit' && habit ? { habit, progress: 0 } : {}),
+      ...(listId && listId !== MY_TASKS ? { listId } : {}),
+      ...(listHue ? { listHue: true } : {}),
     });
     if (!more) this.sheet = null;
     if (on && on !== this.viewKey && o.kind !== 'habit') return this.addOnDay(on, it, repeat, ends ?? null);
@@ -64,7 +69,7 @@ export const tasksPart = {
     if (d.dayEnded != null) return this.sayLocked();
     if (key === SOMEDAY) {
       this.put({ ...d, items: [...d.items, it] });
-      return this.say(`Added ${it.title} to Someday`);
+      return this.say(`Added ${it.title} to ${this.listOf(it).name}, with no day yet`);
     }
     this.put(A.addItem(d, it, minutesInto(key, this.clock)));
     this.say(`Added ${it.title} to ${this.dayWords(key)}`);
@@ -122,6 +127,10 @@ export const tasksPart = {
     const keys = ['title', 'kind', 'min', 'hue', 'fixedAt', 'note', 'subtasks', 'goalId', 'habitId', 'icon'] as const;
     for (const k of keys)
       if (JSON.stringify(f[k] ?? null) !== JSON.stringify(it[k] ?? null)) Object.assign(patch, { [k]: f[k] });
+    // Its list (none = My tasks) and whether it follows the list's colour.
+    const listId = f.listId && f.listId !== MY_TASKS ? f.listId : null;
+    if ('listId' in f && listId !== (it.listId || null)) patch.listId = listId;
+    if ('listHue' in f && !!f.listHue !== !!it.listHue) patch.listHue = !!f.listHue;
     if ('kind' in patch && f.kind === 'check') Object.assign(patch, { status: it.status === 'done' ? 'done' : 'todo' });
     else if ('kind' in patch && it.kind === 'check') Object.assign(patch, { status: 'todo', endedAt: null });
     if (Object.keys(patch).length) {

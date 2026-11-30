@@ -57,7 +57,7 @@ export const goalsPart = {
 
   /** The numbers for this week so far, or any stretch of days. */
   numbersFor(this: Planner, from: string, to: string) {
-    return reviewNumbers(this.dayAt, from, to, this.today, this.nowToday());
+    return reviewNumbers(this.dayAt, from, to, this.today, this.nowToday(), this.lists);
   },
 
   thisWeek(this: Planner): [string, string] {

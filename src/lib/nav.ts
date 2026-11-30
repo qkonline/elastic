@@ -1,14 +1,18 @@
 import { planner as P, type Screen } from './planner.svelte';
 
 /** The screens the bottom bar (phone) and the sidebar (iPad and computer) switch between. */
-export type Tab = 'today' | 'habits' | 'goals' | 'review';
+export type Tab = 'today' | 'lists' | 'habits' | 'goals' | 'review';
 
+/** The sidebar's (iPad and computer). The bottom bar has no room for Lists: Today has a bar for it. */
 export const TABS: [Tab, string][] = [
   ['today', 'Today'],
+  ['lists', 'Lists'],
   ['habits', 'Habits'],
   ['goals', 'Goals'],
   ['review', 'Review'],
 ];
+/** The bottom bar's (phone), either side of Add task. */
+export const BAR_TABS: [Tab, string][] = TABS.filter(([t]) => t !== 'lists');
 
 /** Open a screen. Tapping Today while on another day of the plan comes back to today. */
 export function go(t: Tab): void {

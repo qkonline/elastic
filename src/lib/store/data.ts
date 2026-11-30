@@ -3,9 +3,17 @@
 
 import * as api from '../account';
 import { complete } from '../account';
-import { download, normalizeDay, normalizeGoal, normalizeReview, normalizeSeries, parseBackup } from '../backup';
+import {
+  download,
+  normalizeDay,
+  normalizeGoal,
+  normalizeList,
+  normalizeReview,
+  normalizeSeries,
+  parseBackup,
+} from '../backup';
 import * as db from '../db';
-import type { Day, Goal, Review, Series, Settings } from '../types';
+import type { Day, Goal, List, Review, Series, Settings } from '../types';
 import { sharedSettings } from '../types';
 import { THEME_KEY } from './base';
 import type { Planner } from '../planner.svelte';
@@ -32,11 +40,12 @@ export const dataPart = {
 
   async exportData(this: Planner): Promise<void> {
     await this.flush();
-    const [stored, series, goals, reviews] = await Promise.all([
+    const [stored, series, goals, reviews, lists] = await Promise.all([
       db.getAllDays().catch(() => [] as Day[]),
       db.getAllSeries().catch(() => this.series),
       db.getGoals().catch(() => this.goals),
       db.getReviews().catch(() => this.reviews),
+      db.getLists().catch(() => this.lists),
     ]);
     // Days that couldn't be saved yet come from memory, so a backup keeps them.
     const unsaved = [...this.pending].map((k) => this.days[k]).filter(Boolean);
@@ -50,6 +59,7 @@ export const dataPart = {
       days,
       goals,
       reviews,
+      lists,
     });
   },
 
@@ -72,6 +82,7 @@ export const dataPart = {
         settings: res.settings,
         goals: res.goals,
         reviews: res.reviews,
+        lists: res.lists,
       },
       // Signed in, the account follows: deliberately, as of now.
       this.session ? this.hlc.now() : undefined,
@@ -123,6 +134,9 @@ export const dataPart = {
         reviews: of('review')
           .map(normalizeReview)
           .filter((x): x is Review => !!x),
+        lists: of('list')
+          .map(normalizeList)
+          .filter((x): x is List => !!x),
         settings: { ...this.settings, ...(shared ? sharedSettings(shared) : {}), onboarded: true },
       },
       this.hlc.now(),

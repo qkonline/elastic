@@ -142,8 +142,8 @@ export const timersPart = {
           : copies.reduce((day, c) => A.addItem(day, c, minutesInto(to, this.clock)), target),
       );
     }
-    const where = to === SOMEDAY ? 'Someday' : 'today';
-    this.say(copies.length ? `Day ended; ${copies.length} moved to ${where}` : 'Day ended');
+    const moved = to === SOMEDAY ? 'now with no day yet' : 'moved to today';
+    this.say(copies.length ? `Day ended; ${copies.length} ${moved}` : 'Day ended');
   },
 
   /** The one change an ended day takes: opening it again. */
@@ -522,7 +522,7 @@ export const timersPart = {
     this.confirm = null;
     if (isActive(it) && this.whenTaskCurrent(id, () => void this.postpone(id, where))) return;
     if (where === 'tomorrow') return this.moveToDay(id, addDays(this.today, 1), `${it.title} moved to tomorrow`);
-    if (where === 'someday') return this.moveToDay(id, SOMEDAY, `${it.title} moved to Someday`);
+    if (where === 'someday') return this.moveToDay(id, SOMEDAY);
     // A timer left running on an earlier day: "later today" means today, not that day.
     if (this.viewKey !== this.today && isActive(it))
       return this.moveToDay(id, this.today, `${it.title} moved to later today`);
@@ -575,8 +575,11 @@ export const timersPart = {
     if (key === SOMEDAY) this.put({ ...target, items: [...target.items, res.copy] });
     else this.put(A.addItem(target, res.copy, minutesInto(key, this.clock)));
     if (this.viewKey !== src) return;
-    this.undoable(msg ?? `${res.copy.title} moved to ${this.dayWords(key)}`, [from, target]);
-    this.say(msg ?? `${res.copy.title} moved to ${this.dayWords(key)}`);
+    const said =
+      msg ??
+      (key === SOMEDAY ? `${res.copy.title} has no day yet` : `${res.copy.title} moved to ${this.dayWords(key)}`);
+    this.undoable(said, [from, target]);
+    this.say(said);
   },
 };
 

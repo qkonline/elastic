@@ -20,6 +20,6 @@
   opts={[
     { l: 'Later today', kind: 'pri', on: () => P.postpone(id, 'later') },
     { l: 'Tomorrow', on: () => P.postpone(id, 'tomorrow') },
-    { l: 'Someday', on: () => P.postpone(id, 'someday') },
+    { l: 'No day yet', on: () => P.postpone(id, 'someday') },
   ]}
 />

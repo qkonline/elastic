@@ -17,8 +17,9 @@
   // to start (unticking never does); tapping one before then says so. Entries are in the day's
   // order: press and hold one (or drag it with a mouse) to move it. Each entry has its icon on
   // the left and its box or ring on the right, a strip under the title fills in as they're done,
-  // and the done ones gather at the bottom under "Done today". The title bar folds it; its + and
-  // the line at the foot add to it (a habit through New task).
+  // and the done ones gather at the bottom under "Done today". The title bar folds it; the row at
+  // its foot adds to it, through New task. A list picked above Today shows only its checks
+  // (habits aren't in lists, so they stay).
   let { mode }: { mode: 'both' | 'checks' | 'habits' } = $props();
 
   const entries = $derived(
@@ -27,7 +28,7 @@
       .filter(
         ({ it }) =>
           it.status !== 'skipped' &&
-          (it.kind === 'check' ? mode !== 'habits' : it.kind === 'habit' && mode !== 'checks'),
+          (it.kind === 'check' ? mode !== 'habits' && P.showsInFilter(it) : it.kind === 'habit' && mode !== 'checks'),
       ),
   );
   const done = $derived(

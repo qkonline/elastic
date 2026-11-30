@@ -982,6 +982,85 @@ describe('Planner', () => {
     expect(q.reviews).toHaveLength(2);
   });
 
+  describe('Lists', () => {
+    it('keeps lists across a reload, puts new tasks in one, and lets its colour follow', async () => {
+      const p = await boot();
+      expect(p.allLists.map((l) => l.name)).toEqual(['My tasks']);
+      const work = p.addList({ name: 'Work', hue: 'indigo' });
+      await p.addTask({
+        title: 'Report',
+        min: 30,
+        kind: 'task',
+        hue: 'indigo',
+        fixedAt: null,
+        listId: work.id,
+        listHue: true,
+      });
+      await p.addTask({ title: 'Own', min: 30, kind: 'task', hue: 'lime', fixedAt: null, listId: work.id });
+      await p.addTask({
+        title: 'Later',
+        min: 30,
+        kind: 'task',
+        hue: 'indigo',
+        fixedAt: null,
+        listId: work.id,
+        listHue: true,
+        on: SOMEDAY,
+      });
+      expect(p.listOf(byTitle(p, 'Report')).name).toBe('Work');
+      await p.editList(work.id, { hue: 'yellow' });
+      expect(byTitle(p, 'Report').hue).toBe('yellow');
+      expect(byTitle(p, 'Own').hue).toBe('lime');
+      expect(p.someday[0].hue).toBe('yellow');
+      await p.flush();
+
+      const q = await boot();
+      expect(q.allLists.map((l) => [l.name, l.hue])).toEqual([
+        ['My tasks', 'cyan'],
+        ['Work', 'yellow'],
+      ]);
+      expect(byTitle(q, 'Report').hue).toBe('yellow');
+    });
+
+    it("puts a deleted list's tasks back in My tasks, and a repeating one's later days too", async () => {
+      const p = await boot();
+      const home = p.addList({ name: 'Home', hue: 'lime' });
+      p.setSettings({ defList: home.id });
+      expect(p.defaultList().name).toBe('Home');
+      await p.addTask({
+        title: 'Plants',
+        min: 0,
+        kind: 'check',
+        hue: 'lime',
+        fixedAt: null,
+        listId: home.id,
+        listHue: true,
+        repeat: 'Every day',
+      });
+      const tomorrow = await p.ensureDay(TOMORROW);
+      expect(tomorrow.items[0].listId).toBe(home.id);
+      await p.removeList(home.id);
+      expect(p.allLists.map((l) => l.name)).toEqual(['My tasks']);
+      expect(p.defaultList().name).toBe('My tasks');
+      expect(byTitle(p, 'Plants').listId ?? null).toBeNull();
+      expect(byTitle(p, 'Plants').hue).toBe('lime');
+      expect((await p.ensureDay(TOMORROW)).items[0].listId ?? null).toBeNull();
+    });
+
+    it('shows one list on Today, with a running timer always in sight', async () => {
+      const p = await boot();
+      const work = p.addList({ name: 'Work', hue: 'indigo' });
+      await p.addTask({ title: 'Report', min: 30, kind: 'task', hue: 'indigo', fixedAt: null, listId: work.id });
+      add(p, 'Gym');
+      p.setListFilter(work.id);
+      expect(p.day.items.filter((i) => p.showsInFilter(i)).map((i) => i.title)).toEqual(['Report']);
+      p.startDay();
+      p.startItem(byTitle(p, 'Gym').id);
+      expect(p.showsInFilter(byTitle(p, 'Gym'))).toBe(true);
+      p.setListFilter(null);
+    });
+  });
+
   describe('Someday', () => {
     const someday = (p: Planner, title: string, min = 30) =>
       p.addTask({ title, min, kind: min ? 'task' : 'check', hue: 'lime', fixedAt: null, on: SOMEDAY });

@@ -98,6 +98,10 @@ export interface Item {
   habitId?: string | null;
   /** A task or habit that counts towards this goal. */
   goalId?: string | null;
+  /** The list it's in (List.id); none = My tasks (MY_TASKS). */
+  listId?: string | null;
+  /** Its colour follows its list's (kept in `hue`, rewritten when the list's colour changes). */
+  listHue?: boolean;
   /** The icon chosen for it in Edit (icons.ts); none = picked from the title. */
   icon?: string | null;
   /**
@@ -156,6 +160,8 @@ export interface Settings {
   endRemind: boolean;
   /** The length New task starts with, in minutes (0 = No time, which makes a check). */
   defLength: number;
+  /** The list new tasks go in (List.id). Shared. */
+  defList: string;
 }
 
 /** Template for a repeating item. Day items point at it through `seriesId`. */
@@ -190,6 +196,8 @@ export interface Series {
   habit?: Habit;
   habitId?: string | null;
   goalId?: string | null;
+  listId?: string | null;
+  listHue?: boolean;
   icon?: string | null;
 }
 
@@ -197,6 +205,26 @@ export interface Series {
  * A goal for a calendar quarter ('2026-Q4'). Any mix of: a number to reach, milestones to tick
  * off, tasks and habits that count towards it (`Item.goalId`), or just the words and why.
  */
+/**
+ * A list of tasks: "Work", "Home". Tasks say which one they're in (`Item.listId`), and take its
+ * colour unless they have their own. "My tasks" (MY_TASKS) always exists: tasks with no list are
+ * in it, and it can be renamed and recoloured but not deleted. Synced like goals.
+ */
+export interface List {
+  id: string;
+  name: string;
+  hue: Hue;
+  order: number;
+}
+/** The list that's always there, holding every task without one. */
+export const MY_TASKS = 'mine';
+export const MY_TASKS_LIST: List = { id: MY_TASKS, name: 'My tasks', hue: 'cyan', order: 0 };
+/** The lists, My tasks always among them, in their order. */
+export function withMine(lists: List[]): List[] {
+  const all = lists.some((l) => l.id === MY_TASKS) ? lists : [MY_TASKS_LIST, ...lists];
+  return [...all].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+}
+
 export interface Goal {
   id: string;
   quarter: string;
@@ -231,6 +259,8 @@ export interface ReviewNumbers {
   /** Minutes logged per task (by title), most first; past the first few, the rest share one row
    * with no title or colour. */
   byTask: { title: string | null; hue: Hue | null; min: number }[];
+  /** Minutes logged per list, most first, with the list's name and colour then (only with lists). */
+  byList?: { name: string; hue: Hue; min: number }[];
   /** Reviews saved before byTask: minutes per colour. */
   byHue?: { hue: Hue; min: number; titles?: string[] }[];
   checks: number;
@@ -306,6 +336,7 @@ export const SHARED_SETTINGS = [
   'reviewAt',
   'defLength',
   'habitsPlace',
+  'defList',
 ] as const;
 
 /** The shared part of the settings. */
@@ -331,6 +362,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewAt: 18 * 60,
   endRemind: false,
   defLength: 0,
+  defList: 'mine',
 };
 
 /** A colour's name, as people see it ('orange' is shown as Rose). */
