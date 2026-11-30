@@ -1,10 +1,8 @@
 <script lang="ts">
+  import StatusSlot from './StatusSlot.svelte';
   import type { Snippet } from 'svelte';
   import { planner as P } from '../lib/planner.svelte';
   import { prefersDark } from '../lib/ui.svelte';
-  import ComingUp from './ComingUp.svelte';
-  import RunningElsewhere from './RunningElsewhere.svelte';
-  import SaveError from './SaveError.svelte';
 
   // The top of every screen: a small line (the date, or a count) with the theme switch and
   // Settings beside it (on phones; an iPad or computer has them in the sidebar), then the
@@ -73,11 +71,9 @@
     </div>
   {/if}
 </header>
-<!-- The plan shows these itself; the other screens keep them in view too. -->
+<!-- The plan shows these itself; the other screens keep what can't wait in view too. -->
 {#if P.screen.type !== 'today'}
-  <SaveError />
-  <RunningElsewhere />
-  <ComingUp />
+  <StatusSlot all={false} />
 {/if}
 
 <style>

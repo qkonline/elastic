@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusSlot from './components/StatusSlot.svelte';
   import { onMount, untrack } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import { openAgain } from './lib/update';
@@ -6,7 +7,6 @@
   import AddTask from './components/AddTask.svelte';
   import Celebration from './components/Celebration.svelte';
   import Checklist from './components/Checklist.svelte';
-  import ComingUp from './components/ComingUp.svelte';
   import DayFooter from './components/DayFooter.svelte';
   import DayHours from './components/DayHours.svelte';
   import DayTimes from './components/DayTimes.svelte';
@@ -14,11 +14,8 @@
   import HabitSheet from './components/HabitSheet.svelte';
   import Header from './components/Header.svelte';
   import InstallGuide from './components/InstallGuide.svelte';
-  import NotifyPrompt from './components/NotifyPrompt.svelte';
   import Moving from './components/Moving.svelte';
   import { MOVED_TO } from './lib/move';
-  import SaveError from './components/SaveError.svelte';
-  import BoardoOffer from './components/BoardoOffer.svelte';
   import PullIndicator from './components/PullIndicator.svelte';
   import ReorderAsk from './components/ReorderAsk.svelte';
   import SkipAsk from './components/SkipAsk.svelte';
@@ -27,7 +24,6 @@
   import ListsLink from './components/ListsLink.svelte';
   import ListsScreen from './components/ListsScreen.svelte';
   import SomedaySheet from './components/SomedaySheet.svelte';
-  import RunningElsewhere from './components/RunningElsewhere.svelte';
   import StartDay from './components/StartDay.svelte';
   import StartFirst from './components/StartFirst.svelte';
   import Settings from './components/Settings.svelte';
@@ -39,14 +35,12 @@
   import Timeline from './components/Timeline.svelte';
   import WeekStrip from './components/WeekStrip.svelte';
   import NowBar from './components/NowBar.svelte';
-  import UnfinishedDay from './components/UnfinishedDay.svelte';
   import Welcome from './components/Welcome.svelte';
   import BottomBar from './components/BottomBar.svelte';
   import SideNav from './components/SideNav.svelte';
   import Goals from './components/Goals.svelte';
   import HabitsScreen from './components/HabitsScreen.svelte';
   import Review from './components/Review.svelte';
-  import ReviewDue from './components/ReviewDue.svelte';
   import WeekView from './components/WeekView.svelte';
   import MonthView from './components/MonthView.svelte';
   import { mondayOf } from './lib/time';
@@ -233,13 +227,7 @@
             <WeekStrip />
             <StartDay />
           {/if}
-          <SaveError />
-          <RunningElsewhere />
-          <UnfinishedDay />
-          <ComingUp />
-          {#if P.view === 'day' && P.isToday}<NotifyPrompt />{/if}
-          <BoardoOffer />
-          <ReviewDue />
+          <StatusSlot />
           <main
             class:settling={!gestures.dragging}
             style:transform={gestures.pull ? `translateY(${gestures.pull * 0.6}px)` : undefined}
