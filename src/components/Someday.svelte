@@ -4,7 +4,7 @@
   import { isOpen, setOpen } from '../lib/folds.svelte';
   import { planner as P } from '../lib/planner.svelte';
   import { reducedMotion } from '../lib/ui.svelte';
-  import QuickAdd from './QuickAdd.svelte';
+  import AddRow from './AddRow.svelte';
   import SectionHead from './SectionHead.svelte';
   import SomedayList from './SomedayList.svelte';
 
@@ -24,14 +24,12 @@
     {open}
     ontoggle={() => setOpen('someday', !open)}
     controls="someday-list"
-    onadd={() => P.openSheet({ type: 'add', someday: true })}
-    addLabel="New task for Someday"
   />
   {#if open}
     <div id="someday-list" class="body" transition:slide={unfold()}>
       <p class="hint">Tasks with no day yet. Tap one to plan it.</p>
       <SomedayList />
-      <QuickAdd label="Add to Someday" onadd={(t) => void P.quickAdd('someday', t)} />
+      <AddRow label="Add to Someday" onclick={() => P.openSheet({ type: 'add', someday: true })} />
     </div>
   {/if}
 </section>

@@ -2,14 +2,13 @@
   import { planner as P } from '../lib/planner.svelte';
   import { dragShifts, timelineRows } from '../lib/rows';
   import { dayStats } from '../lib/schedule';
-  import { dL } from '../lib/time';
   import ItemRow from './ItemRow.svelte';
   import NowLine from './NowLine.svelte';
   import { cubicOut } from 'svelte/easing';
   import { slide } from 'svelte/transition';
   import { isOpen, setOpen } from '../lib/folds.svelte';
   import { reducedMotion } from '../lib/ui.svelte';
-  import QuickAdd from './QuickAdd.svelte';
+  import AddRow from './AddRow.svelte';
   import SectionHead from './SectionHead.svelte';
 
   let listEl: HTMLOListElement | null = $state(null);
@@ -47,8 +46,6 @@
     open={opened}
     ontoggle={() => setOpen('timeline', !opened)}
     controls="timeline-rows"
-    onadd={P.locked ? undefined : () => P.openSheet({ type: 'add', min: length })}
-    addLabel="New task"
   />
 </div>
 {#if opened}
@@ -94,7 +91,7 @@
       </ol>
     {/if}
     {#if !P.locked}
-      <div class="qa"><QuickAdd label="Add a task, {dL(length)}" onadd={(t) => void P.quickAdd('task', t)} /></div>
+      <div class="qa"><AddRow label="Add a task" onclick={() => P.openSheet({ type: 'add', min: length })} /></div>
     {/if}
   </div>
 {/if}

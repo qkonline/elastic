@@ -2,8 +2,7 @@
   // The title bar of a list on the day (Checklist, Habits, Projects, Timed tasks): a tinted band
   // with the list's two-tone icon, its name and how many are done. Inside a card (`inset`) it runs
   // across the card's top; on its own it's a band of its own.
-  // With `ontoggle`, the bar is a button that folds the list under it open and shut. With `onadd`
-  // a + at its end adds to the list (named by `addLabel`): every list adds the same way.
+  // With `ontoggle`, the bar is a button that folds the list under it open and shut.
   let {
     icon,
     title,
@@ -12,8 +11,6 @@
     open = false,
     ontoggle,
     controls,
-    onadd,
-    addLabel = 'Add',
   }: {
     icon: 'checks' | 'habits' | 'projects' | 'timed' | 'someday' | 'upcoming';
     title: string;
@@ -22,8 +19,6 @@
     open?: boolean;
     ontoggle?: () => void;
     controls?: string;
-    onadd?: () => void;
-    addLabel?: string;
   } = $props();
 </script>
 
@@ -57,14 +52,6 @@
   </svg>
 {/snippet}
 
-{#snippet add()}
-  {#if onadd}
-    <button class="add hit" aria-label={addLabel} title={addLabel} onclick={onadd}
-      ><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg></button
-    >
-  {/if}
-{/snippet}
-
 {#if ontoggle}
   <h2 class="shead tog" class:inset class:open>
     <button class="fold" aria-expanded={open} aria-controls={controls} onclick={ontoggle}>
@@ -73,14 +60,12 @@
       {#if tally}<span class="tally">{tally}</span>{/if}
       <svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" /></svg>
     </button>
-    {@render add()}
   </h2>
 {:else}
   <div class="shead" class:inset>
     {@render glyph()}
     <h2>{title}</h2>
     {#if tally}<span class="tally">{tally}</span>{/if}
-    {@render add()}
   </div>
 {/if}
 
@@ -134,36 +119,6 @@
     color: var(--text);
     text-align: left;
     cursor: pointer;
-  }
-  .tog:has(.add) .fold {
-    padding-right: 8px;
-  }
-  /* The +: quiet, square, at the bar's end; its tap target reaches the bar's height. */
-  .add {
-    --hit-x: 6px;
-    --hit-y: 6px;
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    margin-right: 6px;
-    padding: 0;
-    border: 1px solid color-mix(in oklab, var(--accent) 22%, var(--border));
-    border-radius: var(--r-ctl);
-    background: var(--raised);
-    color: var(--accentT);
-    cursor: pointer;
-  }
-  .shead:not(.tog) .add {
-    margin-right: -6px;
-  }
-  .add:hover {
-    border-color: var(--accent);
-  }
-  .add svg {
-    stroke: currentColor;
-    stroke-width: 1.8;
   }
   .t {
     flex: 1;

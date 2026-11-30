@@ -2251,26 +2251,6 @@ export class Planner {
     return repeat && repeat !== 'Once' ? this.setRepeat(it.id, repeat, ends ?? null) : Promise.resolve();
   }
 
-  /**
-   * The line at the foot of a list: each title added there at once, as a check, a task of the
-   * default length (30m when that's No time), or a Someday task. Any open sheet stays.
-   */
-  async quickAdd(to: 'check' | 'task' | 'someday', titles: string[]): Promise<void> {
-    if (to !== 'someday' && this.locked) return this.sayLocked();
-    const min = to === 'check' ? 0 : this.settings.defLength || 30;
-    const kind = min ? 'task' : 'check';
-    for (const title of titles)
-      await this.addTask({
-        title,
-        min,
-        kind,
-        hue: 'cyan',
-        fixedAt: null,
-        more: true,
-        ...(to === 'someday' ? { on: SOMEDAY } : {}),
-      });
-  }
-
   /** New task for another day than the one on screen, or for Someday (which never repeats). */
   private async addOnDay(key: string, it: Item, repeat: string | undefined, ends: Ends): Promise<void> {
     const d = await this.ensureDay(key);

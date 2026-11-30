@@ -4,7 +4,7 @@
   import { iconOf } from '../lib/icons';
   import { planner as P } from '../lib/planner.svelte';
   import { dockable } from '../lib/ui.svelte';
-  import QuickAdd from './QuickAdd.svelte';
+  import AddRow from './AddRow.svelte';
   import { keyDate, shortDate } from '../lib/time';
   import { hueColor, inkOn, type Item } from '../lib/types';
   import Collapsible from './Collapsible.svelte';
@@ -151,10 +151,6 @@
     tally={entries.length ? `${done}/${entries.length}` : ''}
     kind={habitsOnly ? 'habits' : 'checklist'}
     {fallback}
-    onadd={P.locked
-      ? undefined
-      : () => P.openSheet(habitsOnly ? { type: 'add', kind: 'habit' } : { type: 'add', kind: 'check' })}
-    addLabel={habitsOnly ? 'New habit' : 'New check'}
     bind:list
   >
     {#snippet strip()}
@@ -175,8 +171,11 @@
       {/each}
     {/snippet}
     {#snippet foot()}
-      {#if !habitsOnly && !P.locked}
-        <QuickAdd label="Add a check" onadd={(t) => void P.quickAdd('check', t)} />
+      {#if !P.locked}
+        <AddRow
+          label={habitsOnly ? 'Add a habit' : 'Add a check'}
+          onclick={() => P.openSheet(habitsOnly ? { type: 'add', kind: 'habit' } : { type: 'add', kind: 'check' })}
+        />
       {/if}
     {/snippet}
   </Collapsible>

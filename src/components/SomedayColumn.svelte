@@ -6,7 +6,7 @@
   import { type Item, untimed } from '../lib/types';
   import KindMark from './KindMark.svelte';
   import SectionHead from './SectionHead.svelte';
-  import QuickAdd from './QuickAdd.svelte';
+  import AddRow from './AddRow.svelte';
   import SomedayList from './SomedayList.svelte';
 
   // Beside the plan on a computer or a wide iPad, while no task is open there: Someday, to drag
@@ -52,14 +52,7 @@
 
 <aside class="col" aria-label="Someday and coming up">
   <section class="card" aria-label="Someday">
-    <SectionHead
-      icon="someday"
-      title="Someday"
-      tally={P.someday.length ? String(P.someday.length) : ''}
-      inset
-      onadd={() => P.openSheet({ type: 'add', someday: true })}
-      addLabel="New task for Someday"
-    />
+    <SectionHead icon="someday" title="Someday" tally={P.someday.length ? String(P.someday.length) : ''} inset />
     <div class="body">
       <p class="hint">
         {P.someday.length
@@ -67,7 +60,7 @@
           : 'Tasks with no day yet wait here, until you plan them.'}
       </p>
       <SomedayList drag />
-      <QuickAdd label="Add to Someday" onadd={(t) => void P.quickAdd('someday', t)} />
+      <AddRow label="Add to Someday" onclick={() => P.openSheet({ type: 'add', someday: true })} />
     </div>
   </section>
 

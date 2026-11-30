@@ -9,8 +9,7 @@
   // A list on the day (Checklist, Habits, Projects, Someday) under its title bar. Every list
   // works the same way (30 Nov 2026, the user asked): the bar folds it to just the bar and opens
   // it again, on every screen, kept on this device (`folds.svelte.ts`); until it's been folded or
-  // opened here it's as `fallback` says. The + at the bar's end and the line at the foot (`foot`)
-  // add to it.
+  // opened here it's as `fallback` says. The row at the foot (`foot`) adds to it.
   let {
     id,
     label,
@@ -23,8 +22,6 @@
     list = $bindable(null),
     kind = '',
     fallback = true,
-    onadd,
-    addLabel,
   }: {
     id: FoldId;
     label: string;
@@ -36,15 +33,13 @@
     children: Snippet;
     /** Shown under the title bar, above the entries. */
     strip?: Snippet;
-    /** Under the entries: the quick-add line. */
+    /** Under the entries: the Add row. */
     foot?: Snippet;
     list?: HTMLUListElement | null;
     /** An extra class for the section (what's in it). */
     kind?: string;
     /** Open until it's been folded or opened on this device. */
     fallback?: boolean;
-    onadd?: () => void;
-    addLabel?: string;
   } = $props();
 
   const opened = $derived(isOpen(id, fallback));
@@ -53,17 +48,7 @@
 </script>
 
 <section class="sec {kind}" class:barred={!opened} aria-label={label}>
-  <SectionHead
-    {icon}
-    title={label}
-    {tally}
-    inset
-    open={opened}
-    ontoggle={() => setOpen(id, !opened)}
-    controls={uid}
-    {onadd}
-    {addLabel}
-  />
+  <SectionHead {icon} title={label} {tally} inset open={opened} ontoggle={() => setOpen(id, !opened)} controls={uid} />
   {#if opened}
     <div class="all" id={uid} transition:slide={unfold()}>
       {#if count && strip}{@render strip()}{/if}
