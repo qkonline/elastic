@@ -5,6 +5,7 @@
   import { isOver, worked } from '../lib/schedule';
   import { cd, dL } from '../lib/time';
   import { hueColor, untimed } from '../lib/types';
+  import { isOpen, setOpen } from '../lib/folds.svelte';
   import { reducedMotion } from '../lib/ui.svelte';
 
   // Above the bottom bar on Today: the task under way while its row is scrolled out of sight, with
@@ -16,11 +17,17 @@
   const left = $derived(act ? (act.card ? worked(act, P.n) * 60 : (act.min - worked(act, P.n)) * 60) : 0);
 
   // Whether the running row can be seen (under the header and above the bar).
+  // A folded timeline hides it, so the bar shows, and opens the timeline on a tap.
   let seen = $state(true);
+  const shown = $derived(isOpen('timeline'));
   $effect(() => {
     const id = act?.id;
     seen = true;
     if (!id) return;
+    if (!shown) {
+      seen = false;
+      return;
+    }
     let io: IntersectionObserver | null = null;
     // The row is drawn (and redrawn) by the timeline: look once it's there.
     const t = setTimeout(() => {
@@ -45,10 +52,15 @@
     document.documentElement.style.setProperty('--nowbar', (act && !seen) || next ? '62px' : '0px');
     return () => document.documentElement.style.removeProperty('--nowbar');
   });
-  const go = () =>
+  const scroll = () =>
     document
       .querySelector('ol .row.active')
       ?.scrollIntoView({ block: 'center', behavior: reducedMotion.current ? 'auto' : 'smooth' });
+  function go() {
+    if (shown) return scroll();
+    setOpen('timeline', true);
+    setTimeout(scroll, 60);
+  }
   const slide = { y: 20, duration: reducedMotion.current ? 0 : 200, easing: cubicOut };
 </script>
 

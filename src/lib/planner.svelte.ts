@@ -89,7 +89,14 @@ export type TaskForm = Pick<
 export type Sheet =
   | { type: 'task'; id: string }
   | { type: 'hours' }
-  | { type: 'add'; at?: number; kind?: Kind; someday?: boolean; preset?: { title: string; hue: Hue; habit: Habit } }
+  | {
+      type: 'add';
+      at?: number;
+      kind?: Kind;
+      min?: number;
+      someday?: boolean;
+      preset?: { title: string; hue: Hue; habit: Habit };
+    }
   | { type: 'install' }
   | { type: 'wrapup' }
   | { type: 'account' }
@@ -2242,6 +2249,26 @@ export class Planner {
     this.update((d) => A.addItem(d, it, this.n), `Added ${it.title}`);
     // A repeating task becomes a series straight away, like choosing a repeat in the task sheet.
     return repeat && repeat !== 'Once' ? this.setRepeat(it.id, repeat, ends ?? null) : Promise.resolve();
+  }
+
+  /**
+   * The line at the foot of a list: each title added there at once, as a check, a task of the
+   * default length (30m when that's No time), or a Someday task. Any open sheet stays.
+   */
+  async quickAdd(to: 'check' | 'task' | 'someday', titles: string[]): Promise<void> {
+    if (to !== 'someday' && this.locked) return this.sayLocked();
+    const min = to === 'check' ? 0 : this.settings.defLength || 30;
+    const kind = min ? 'task' : 'check';
+    for (const title of titles)
+      await this.addTask({
+        title,
+        min,
+        kind,
+        hue: 'cyan',
+        fixedAt: null,
+        more: true,
+        ...(to === 'someday' ? { on: SOMEDAY } : {}),
+      });
   }
 
   /** New task for another day than the one on screen, or for Someday (which never repeats). */

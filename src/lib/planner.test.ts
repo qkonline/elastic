@@ -69,6 +69,25 @@ describe('Planner', () => {
     expect(q.day.items.map((i) => i.title)).toEqual(['Write']);
   });
 
+  it('adds from the line at the foot of a list: checks, timed tasks and Someday', async () => {
+    const p = await boot();
+    p.openSheet({ type: 'task', id: 'x' });
+    await p.quickAdd('check', ['Call the bank', 'Water plants']);
+    await p.quickAdd('task', ['Write the report']);
+    expect(p.sheet).not.toBeNull();
+    expect(p.day.items.map((i) => [i.title, i.kind, i.min])).toEqual([
+      ['Call the bank', 'check', 0],
+      ['Water plants', 'check', 0],
+      ['Write the report', 'task', 30],
+    ]);
+    p.setSettings({ defLength: 45 });
+    await p.quickAdd('task', ['Plan the week']);
+    expect(byTitle(p, 'Plan the week').min).toBe(45);
+    await p.quickAdd('someday', ['Learn Spanish']);
+    expect(p.someday.map((i) => i.title)).toEqual(['Learn Spanish']);
+    expect(p.day.items).toHaveLength(4);
+  });
+
   it('keeps tasks and timer state across a reload', async () => {
     const p = await boot();
     add(p, 'Write');

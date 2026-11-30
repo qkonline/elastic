@@ -18,16 +18,17 @@
   const done = $derived(rows.filter((r) => r.ticked).length);
   const boards = $derived(byBoard(rows));
 
-  // What's shut stays shut on this device (days and screens rebuild this section). A board starts
-  // shut, so many cards read as a short list of boards, unless it's the only one.
+  // Which boards are open stays on this device (days and screens rebuild this section). A board
+  // starts shut, so many cards read as a short list of boards, unless it's the only one. The
+  // section itself folds like the other lists (folds.svelte.ts).
   const FOLDS = 'elastic-day:projects-fold';
-  type Folds = { shut: boolean; boards: Record<string, boolean> };
+  type Folds = { boards: Record<string, boolean> };
   function readFolds(): Folds {
     try {
       const f = JSON.parse(localStorage.getItem(FOLDS) ?? 'null');
-      return { shut: f?.shut === true, boards: f?.boards ?? {} };
+      return { boards: f?.boards ?? {} };
     } catch {
-      return { shut: false, boards: {} };
+      return { boards: {} };
     }
   }
   let folds = $state.raw(readFolds());
@@ -66,11 +67,8 @@
     label="Projects"
     icon="projects"
     tally={rows.length ? `${done}/${rows.length}` : ''}
-    count={boards.length}
+    count={1}
     kind="projects"
-    fold={false}
-    bar
-    bind:opened={() => !folds.shut, (v) => setFolds({ ...folds, shut: !v })}
   >
     {#snippet children()}
       {#if asOf}

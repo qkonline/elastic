@@ -9,7 +9,7 @@ import type { Settings } from './types';
 /** Set in the last build left at the old address (`.env.farewell`): where the app is now. */
 export const MOVED_TO = import.meta.env.VITE_MOVED_TO ?? '';
 
-type Carried = Partial<Pick<Settings, 'themePref' | 'alertOn' | 'notify' | 'checklistLayout' | 'habitsPlace'>>;
+type Carried = Partial<Pick<Settings, 'themePref' | 'alertOn' | 'notify' | 'habitsPlace'>>;
 
 /** This device's own settings (the rest come from the account), as the new address accepts them. */
 function carried(raw: Record<string, unknown>): Carried {
@@ -17,7 +17,6 @@ function carried(raw: Record<string, unknown>): Carried {
   if (raw.themePref === 'match' || raw.themePref === 'light' || raw.themePref === 'dark') out.themePref = raw.themePref;
   if (typeof raw.alertOn === 'boolean') out.alertOn = raw.alertOn;
   if (typeof raw.notify === 'boolean') out.notify = raw.notify;
-  if (raw.checklistLayout === 'list' || raw.checklistLayout === 'row') out.checklistLayout = raw.checklistLayout;
   if (raw.habitsPlace === 'checklist' || raw.habitsPlace === 'separate') out.habitsPlace = raw.habitsPlace;
   return out;
 }
@@ -28,7 +27,6 @@ export function moveUrl(code: string | null, s: Settings): string {
     themePref: s.themePref,
     alertOn: s.alertOn,
     notify: s.notify,
-    checklistLayout: s.checklistLayout,
     habitsPlace: s.habitsPlace,
   };
   const q = new URLSearchParams({ d: JSON.stringify(d) });

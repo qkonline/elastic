@@ -52,9 +52,6 @@
     </li>
   {/each}
 </ul>
-<button class="add" onclick={() => P.openSheet({ type: 'add', someday: true })}>
-  <span class="plus" aria-hidden="true">+</span>Add to Someday
-</button>
 
 <style>
   .list {
@@ -115,34 +112,5 @@
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-  .add {
-    width: 100%;
-    height: 48px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0 16px;
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font: 400 15px/1 var(--font);
-    cursor: pointer;
-  }
-  .plus {
-    width: 22px;
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    border: 1.5px dashed var(--faint);
-    border-radius: var(--r-sm);
-    font-size: 14px;
-  }
-  @media (hover: hover) {
-    .add:hover {
-      color: var(--text);
-    }
   }
 </style>

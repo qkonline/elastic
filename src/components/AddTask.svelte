@@ -23,19 +23,29 @@
   // time, it's a check, ticked off on the checklist instead of timed.
   // Added from the week grid at a time: a fixed time at that time.
   // Added from the Habits screen: a habit to start with (`preset`: one of its starter examples,
-  // filled in). From Someday: no day yet.
+  // filled in). From Someday: no day yet. A list's + says what to start with: a check (`kind`
+  // 'check', a task with No time) or a length (`min`, the Timeline's).
   let {
     at,
     kind: startKind,
+    min: startLength,
     someday = false,
     preset,
-  }: { at?: number; kind?: Kind; someday?: boolean; preset?: { title: string; hue: Hue; habit: Habit } } = $props();
+  }: {
+    at?: number;
+    kind?: Kind;
+    min?: number;
+    someday?: boolean;
+    preset?: { title: string; hue: Hue; habit: Habit };
+  } = $props();
   let title = $state(untrack(() => preset?.title ?? ''));
-  let kind = $state<Kind>(untrack(() => (preset ? 'habit' : (startKind ?? (at != null ? 'fixed' : 'task')))));
+  let kind = $state<Kind>(
+    untrack(() => (preset ? 'habit' : startKind === 'check' ? 'task' : (startKind ?? (at != null ? 'fixed' : 'task')))),
+  );
   let hue = $state<Hue | null>(untrack(() => preset?.hue ?? null));
   // Buffers and fixed times always take time, so they start at 30 minutes when No time was
   // picked; going back to Task brings No time back, so trying a type costs nothing.
-  const startMin = untrack(() => P.settings.defLength);
+  const startMin = untrack(() => startLength ?? (startKind === 'check' ? 0 : P.settings.defLength));
   const startsTimed = untrack(() => kind === 'buffer' || kind === 'fixed');
   let wasNone = startsTimed && startMin === 0;
   let min = $state(wasNone ? 30 : startMin);

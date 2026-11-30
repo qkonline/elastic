@@ -269,7 +269,7 @@
                       <Checklist mode="both" />
                     {/if}
                     <Projects />
-                    {#if timed}<Timeline />{/if}
+                    {#if timed || !P.locked}<Timeline />{/if}
                     {#if somedayHere}<Someday />{/if}
                   </div>
                 {/if}
@@ -304,6 +304,7 @@
             <AddTask
               at={shownSheet.at}
               kind={shownSheet.kind}
+              min={shownSheet.min}
               someday={shownSheet.someday}
               preset={shownSheet.preset}
             />

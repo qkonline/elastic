@@ -296,12 +296,12 @@ describe('sync', () => {
   it('shares how days work, but not the theme', async () => {
     const a = await device({ fresh: true });
     const b = await device();
-    a.p.setSettings({ clock24: true, themePref: 'dark', habitsPlace: 'separate', checklistLayout: 'row' });
+    a.p.setSettings({ clock24: true, themePref: 'dark', habitsPlace: 'separate', alertOn: false });
     await settle();
     expect(b.p.settings.clock24).toBe(true);
     expect(b.p.settings.habitsPlace).toBe('separate');
     expect(b.p.settings.themePref).toBe('match');
-    expect(b.p.settings.checklistLayout).toBe('list');
+    expect(b.p.settings.alertOn).toBe(true);
   });
 
   it('sends where habits sit once, from a device that had them in their own section', async () => {

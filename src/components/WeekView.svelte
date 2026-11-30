@@ -9,31 +9,11 @@
 
   // The week the anchor day falls in, as a time grid (each task a block at its time, like a
   // wall planner) or as strips (each day a strip of its tasks, as long as they take, with the
-  // chosen day's tasks listed below). The grid is the default on a computer, the strips on a
-  // phone; the choice is remembered on this device. In the grid, drag a task still to do to
-  // another day or time, or tap an empty slot to add a task there.
-  const LAYOUT_KEY = 'elastic-day:week-layout';
+  // chosen day's tasks listed below): the grid from 768px wide, the strips on a phone (a switch
+  // until 30 Nov 2026). In the grid, drag a task still to do to another day or time, or tap an
+  // empty slot to add a task there.
   const wide = new MediaQuery('(min-width: 768px)', false);
-  type Layout = 'grid' | 'strips';
-  function readLayout(): Layout | null {
-    try {
-      const v = localStorage.getItem(LAYOUT_KEY);
-      // 'list' was the strips' place before they replaced it.
-      return v === 'grid' ? 'grid' : v === 'strips' || v === 'list' ? 'strips' : null;
-    } catch {
-      return null;
-    }
-  }
-  let chosen = $state(readLayout());
-  const layout = $derived(chosen ?? (wide.current ? 'grid' : 'strips'));
-  function pick(l: Layout) {
-    chosen = l;
-    try {
-      localStorage.setItem(LAYOUT_KEY, l);
-    } catch {
-      /* storage blocked */
-    }
-  }
+  const layout = $derived(wide.current ? 'grid' : 'strips');
 
   const keys = $derived(Array.from({ length: 7 }, (_, i) => addDays(mondayOf(P.viewKey), i)));
   const cols = $derived(
@@ -186,10 +166,6 @@
 <div class="week">
   <div class="bar">
     <button class="nav" aria-label="Previous week" onclick={() => P.step(-1)}>‹</button>
-    <div class="layout" role="group" aria-label="Layout">
-      <button aria-pressed={layout === 'strips'} onclick={() => pick('strips')}>Strips</button>
-      <button aria-pressed={layout === 'grid'} onclick={() => pick('grid')}>Grid</button>
-    </div>
     <button class="nav" aria-label="Next week" onclick={() => P.step(1)}>›</button>
   </div>
 
@@ -425,29 +401,6 @@
     background: var(--sunk);
     color: var(--text);
   }
-  .layout {
-    display: inline-flex;
-    padding: 3px;
-    gap: 2px;
-    border-radius: var(--r-ctl);
-    background: var(--sunk);
-  }
-  .layout button {
-    height: 30px;
-    padding: 0 14px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--muted);
-    font: 400 13px/1 var(--font);
-    cursor: pointer;
-  }
-  .layout button[aria-pressed='true'] {
-    background: var(--raised);
-    color: var(--text);
-    box-shadow: 0 0 0 1px var(--border);
-  }
-
   /* ---------- grid ---------- */
   .grid-wrap {
     --gut: 48px;

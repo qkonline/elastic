@@ -2,8 +2,14 @@
   import { planner as P } from '../lib/planner.svelte';
   import { dragShifts, timelineRows } from '../lib/rows';
   import { dayStats } from '../lib/schedule';
+  import { dL } from '../lib/time';
   import ItemRow from './ItemRow.svelte';
   import NowLine from './NowLine.svelte';
+  import { cubicOut } from 'svelte/easing';
+  import { slide } from 'svelte/transition';
+  import { isOpen, setOpen } from '../lib/folds.svelte';
+  import { reducedMotion } from '../lib/ui.svelte';
+  import QuickAdd from './QuickAdd.svelte';
   import SectionHead from './SectionHead.svelte';
 
   let listEl: HTMLOListElement | null = $state(null);
@@ -27,53 +33,80 @@
   // The title bar's count, as everywhere else: a task counts once, and is done once all of it is.
   const st = $derived(dayStats(P.day, P.n));
   const moved = (key: string) => (shifts[key] ? `translateY(${shifts[key]}px)` : undefined);
+  // Its title bar folds it like the other lists; its + and the line at the foot add a timed task.
+  const opened = $derived(isOpen('timeline'));
+  const length = $derived(P.settings.defLength || 30);
+  const unfold = () => ({ duration: reducedMotion.current ? 0 : 220, easing: cubicOut });
 </script>
 
 <div class="thead">
-  <SectionHead icon="timed" title="Timeline" tally={st.tasks ? `${st.tasksDone}/${st.tasks}` : ''} />
+  <SectionHead
+    icon="timed"
+    title="Timeline"
+    tally={st.tasks ? `${st.tasksDone}/${st.tasks}` : ''}
+    open={opened}
+    ontoggle={() => setOpen('timeline', !opened)}
+    controls="timeline-rows"
+    onadd={P.locked ? undefined : () => P.openSheet({ type: 'add', min: length })}
+    addLabel="New task"
+  />
 </div>
-<ol
-  class="timeline"
-  class:no-times={!showTimes}
-  class:sorting={!!P.drag}
-  bind:this={listEl}
-  aria-label="Plan for the day"
->
-  {#each rows as r (r.key)}
-    {#if r.type === 'item'}
-      <ItemRow v={r} list={() => listEl} shift={shifts[r.key] ?? 0} />
-    {:else if r.type === 'gap'}
-      <li class="gap" style:transform={moved(r.key)}>
-        <span></span>
-        <span class="gline"><span></span></span>
-        <span class="gtext"><span>{r.gap}</span> unaccounted for</span>
-      </li>
-    {:else if r.type === 'pause'}
-      <!-- The task above, paused part-way: its bar goes on through the pause (drawn like idle
+{#if opened}
+  <div id="timeline-rows" transition:slide={unfold()}>
+    {#if rows.length}
+      <ol
+        class="timeline"
+        class:no-times={!showTimes}
+        class:sorting={!!P.drag}
+        bind:this={listEl}
+        aria-label="Plan for the day"
+      >
+        {#each rows as r (r.key)}
+          {#if r.type === 'item'}
+            <ItemRow v={r} list={() => listEl} shift={shifts[r.key] ?? 0} />
+          {:else if r.type === 'gap'}
+            <li class="gap" style:transform={moved(r.key)}>
+              <span></span>
+              <span class="gline"><span></span></span>
+              <span class="gtext"><span>{r.gap}</span> unaccounted for</span>
+            </li>
+          {:else if r.type === 'pause'}
+            <!-- The task above, paused part-way: its bar goes on through the pause (drawn like idle
            time) to a short piece of its own colour where it finished. -->
-      <li class="gap pause" style:transform={moved(r.key)}>
-        <span></span>
-        <span class="gline"><span></span></span>
-        <span class="gtext"><span>{r.pause}</span> paused</span>
-        <span></span>
-        <span class="pbar" style:--bar={r.bar} style:opacity={r.faded ? 0.45 : 1}><span></span></span>
-        <span class="ptext">{r.then}</span>
-      </li>
-    {:else if r.type === 'wrap'}
-      <li class="wrap" style:transform={moved(r.key)}>
-        <span></span>
-        <span class="wline"></span>
-        <span class="wtext">Wrap-up at {r.at}</span>
-      </li>
-    {:else}
-      <li class="now" aria-label="Now" style:transform={moved(r.key)}><NowLine /></li>
+            <li class="gap pause" style:transform={moved(r.key)}>
+              <span></span>
+              <span class="gline"><span></span></span>
+              <span class="gtext"><span>{r.pause}</span> paused</span>
+              <span></span>
+              <span class="pbar" style:--bar={r.bar} style:opacity={r.faded ? 0.45 : 1}><span></span></span>
+              <span class="ptext">{r.then}</span>
+            </li>
+          {:else if r.type === 'wrap'}
+            <li class="wrap" style:transform={moved(r.key)}>
+              <span></span>
+              <span class="wline"></span>
+              <span class="wtext">Wrap-up at {r.at}</span>
+            </li>
+          {:else}
+            <li class="now" aria-label="Now" style:transform={moved(r.key)}><NowLine /></li>
+          {/if}
+        {/each}
+      </ol>
     {/if}
-  {/each}
-</ol>
+    {#if !P.locked}
+      <div class="qa"><QuickAdd label="Add a task, {dL(length)}" onadd={(t) => void P.quickAdd('task', t)} /></div>
+    {/if}
+  </div>
+{/if}
 
 <style>
   .thead {
     margin: 14px var(--px) 0;
+  }
+  .qa {
+    margin: 4px var(--px) 0;
+    border-radius: var(--r-card);
+    background: var(--raised);
   }
   .timeline {
     position: relative;

@@ -4,21 +4,21 @@
   import { iconOf } from '../lib/icons';
   import { planner as P } from '../lib/planner.svelte';
   import { dockable } from '../lib/ui.svelte';
+  import QuickAdd from './QuickAdd.svelte';
   import { keyDate, shortDate } from '../lib/time';
   import { hueColor, inkOn, type Item } from '../lib/types';
   import Collapsible from './Collapsible.svelte';
   import HabitRow from './HabitRow.svelte';
-  import SectionHead from './SectionHead.svelte';
   import TaskIcon from './TaskIcon.svelte';
 
   // The day's untimed entries: checks (tasks with no duration, ticked off) and habits, kept out
   // of the timeline. Habits sit among the checks in the Checklist, or in a Habits section of
   // their own (Settings), as `mode` says. Like a task's Start button, ticking waits for the day
   // to start (unticking never does); tapping one before then says so. Entries are in the day's
-  // order: press and hold one (or drag it with a mouse) to move it. Settings shows them as a
-  // list that folds above three, or as a row of chips that scrolls sideways. In the list each
-  // entry has its icon on the left and its box or ring on the right, a strip under the title
-  // fills in as they're done, and the done ones gather at the bottom under "Done today".
+  // order: press and hold one (or drag it with a mouse) to move it. Each entry has its icon on
+  // the left and its box or ring on the right, a strip under the title fills in as they're done,
+  // and the done ones gather at the bottom under "Done today". The title bar folds it; its + and
+  // the line at the foot add to it (a habit through New task).
   let { mode }: { mode: 'both' | 'checks' | 'habits' } = $props();
 
   const entries = $derived(
@@ -61,12 +61,13 @@
       : it.status === 'done'
         ? 1
         : 0;
-  const row = $derived(P.settings.checklistLayout === 'row');
-  // The list's order: still to do, then done. The chips keep the day's order.
-  const shown = $derived(
-    row ? entries : [...entries.filter((e) => !finished(e.it)), ...entries.filter((e) => finished(e.it))],
-  );
-  const firstDone = $derived(row ? -1 : shown.findIndex((e) => finished(e.it)));
+  // The list's order: still to do, then done.
+  const shown = $derived([...entries.filter((e) => !finished(e.it)), ...entries.filter((e) => finished(e.it))]);
+  const firstDone = $derived(shown.findIndex((e) => finished(e.it)));
+  // A computer shuts the lists once the day has started, so the timeline comes up the screen,
+  // until they've been opened or shut here.
+  const fallback = $derived(!(dockable.current && P.day.dayStarted != null));
+  const habitsOnly = $derived(mode === 'habits');
 
   let list: HTMLUListElement | null = $state(null);
 
@@ -86,13 +87,13 @@
   });
   const lifted = (it: Item) => !!P.drag && P.drag.id === it.id;
   const grab = (e: PointerEvent, id: string) =>
-    pickUp(P, e, id, () => list, e.pointerType === 'mouse' ? 'capsule' : 'row', row ? 'x' : 'y');
-  const along = (px: number) => (row ? `translateX(${px}px)` : `translateY(${px}px)`);
+    pickUp(P, e, id, () => list, e.pointerType === 'mouse' ? 'capsule' : 'row');
+  const along = (px: number) => `translateY(${px}px)`;
   const tick = (it: Item, waiting: boolean) =>
     justDragged() ? null : P.locked ? P.sayLocked() : waiting ? P.askToStartDay('check') : P.toggleCheck(it.id);
 </script>
 
-{#snippet entry(it: Item, idx: number, hidden: boolean)}
+{#snippet entry(it: Item, idx: number)}
   {@const moved = it.status === 'postponed'}
   {@const waiting = P.waiting && it.status === 'todo'}
   {@const off = waiting || P.locked}
@@ -103,7 +104,6 @@
     class:lifted={lifted(it)}
     class:sorting={!!P.drag}
     data-drag-idx={idx}
-    inert={hidden}
     style:transform={lifted(it) ? `${along(P.drag!.dy)} scale(1.02)` : shifts[it.id] ? along(shifts[it.id]) : undefined}
     onpointerdown={(e) => grab(e, it.id)}
     onkeydown={(e) => {
@@ -113,8 +113,8 @@
     }}
   >
     {#if isHabit(it)}
-      <HabitRow {it} wide={!row} />
-    {:else if !row}
+      <HabitRow {it} wide />
+    {:else}
       <TaskIcon name={iconOf(it)} hue={it.hue} faded={it.status !== 'todo'} />
       <span class="text">
         <button class="title" onclick={() => tapped(P, it.id)}>{it.title}</button>
@@ -138,46 +138,23 @@
           ></button
         >
       {/if}
-    {:else}
-      <button
-        class="box hit"
-        role="checkbox"
-        aria-checked={it.status === 'done'}
-        aria-label={it.title}
-        disabled={moved}
-        aria-disabled={off}
-        style:--c={hueColor(it.hue)}
-        style:--ink={inkOn(it.hue)}
-        onclick={() => tick(it, waiting)}>{it.status === 'done' ? '✓' : ''}</button
-      >
-      <span class="text">
-        <button class="title" onclick={() => tapped(P, it.id)}>{it.title}</button>
-        {#if moved && it.movedKey}
-          <span class="meta">Moved to {shortDate(keyDate(it.movedKey))}</span>
-        {/if}
-      </span>
     {/if}
   </li>
 {/snippet}
 
-{#if entries.length && row}
-  <section class="rowsec {mode === 'habits' ? 'habits' : 'checklist'}" aria-label={title}>
-    <div class="rhead"><SectionHead {icon} {title} tally="{done}/{entries.length}" /></div>
-    <ul class="chips" bind:this={list} data-no-swipe>
-      {#each entries as { it, idx } (it.id)}
-        {@render entry(it, idx, false)}
-      {/each}
-    </ul>
-  </section>
-{:else if entries.length}
+{#if !P.locked || entries.length}
   <Collapsible
-    id={mode}
+    id={habitsOnly ? 'habits' : 'checklist'}
     label={title}
     count={entries.length}
     {icon}
-    tally="{done}/{entries.length}"
-    kind={mode === 'habits' ? 'habits' : 'checklist'}
-    bar={dockable.current && P.day.dayStarted != null}
+    tally={entries.length ? `${done}/${entries.length}` : ''}
+    kind={habitsOnly ? 'habits' : 'checklist'}
+    {fallback}
+    onadd={P.locked
+      ? undefined
+      : () => P.openSheet(habitsOnly ? { type: 'add', kind: 'habit' } : { type: 'add', kind: 'check' })}
+    addLabel={habitsOnly ? 'New habit' : 'New check'}
     bind:list
   >
     {#snippet strip()}
@@ -187,15 +164,20 @@
         {/each}
       </div>
     {/snippet}
-    {#snippet children(shut)}
+    {#snippet children()}
       {#each shown as { it, idx }, i (it.id)}
         {#if i === firstDone}
-          <li class="done-head" inert={shut && i >= 3}>
+          <li class="done-head">
             {entries.some((e) => e.it.status === 'postponed') ? 'Done or moved' : P.isToday ? 'Done today' : 'Done'}
           </li>
         {/if}
-        {@render entry(it, idx, shut && i >= (firstDone >= 0 && i >= firstDone ? 2 : 3))}
+        {@render entry(it, idx)}
       {/each}
+    {/snippet}
+    {#snippet foot()}
+      {#if !habitsOnly && !P.locked}
+        <QuickAdd label="Add a check" onadd={(t) => void P.quickAdd('check', t)} />
+      {/if}
     {/snippet}
   </Collapsible>
 {/if}
@@ -299,10 +281,6 @@
     gap: 2px;
     padding: 6px 0;
   }
-  .chips .text {
-    flex: none;
-    padding: 0;
-  }
   .title {
     all: unset;
     min-width: 0;
@@ -336,66 +314,6 @@
     font: 400 12px/1.2 var(--font);
     color: var(--muted);
     white-space: nowrap;
-  }
-  /* As a row of chips that scrolls sideways. */
-  .rowsec {
-    margin: 14px 0 0;
-  }
-  .rhead {
-    padding: 0 var(--px) 8px;
-  }
-  .chips {
-    position: relative; /* entries measure their place (offsetLeft) from the row */
-    list-style: none;
-    margin: 0;
-    padding: 2px var(--px) 4px;
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-  }
-  .chips::-webkit-scrollbar {
-    display: none;
-  }
-  .chips li {
-    flex: none;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 12px 0 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-ctl);
-    box-sizing: border-box;
-  }
-  .chips li.done {
-    background: var(--text);
-    border-color: var(--text);
-  }
-  .chips li.done .title {
-    color: var(--bg);
-    text-decoration: none;
-  }
-  .chips .box {
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    font-size: 12px;
-  }
-  .chips .title {
-    flex: none;
-    white-space: nowrap;
-    font-size: 14px;
-  }
-  /* Chips are small: the box or ring is the control there. */
-  .chips :global(.row-key) {
-    display: none;
-  }
-  .chips :global(.text) {
-    padding: 4px 0;
-  }
-  .chips :global(.text .title) {
-    white-space: nowrap;
-    font-size: 14px;
   }
   @media (prefers-reduced-motion: reduce) {
     li.sorting,

@@ -26,16 +26,8 @@
   // bar whichever tab it's in. Display and Alerts choices are `prefs` (shown in place of the saved
   // ones), notifications `notifyDraft` (turning them on asks the browser, from the Save tap).
   type Pref =
-    | 'themePref'
-    | 'clock24'
-    | 'showTimes'
-    | 'checklistLayout'
-    | 'habitsPlace'
-    | 'alertOn'
-    | 'fixedLead'
-    | 'endRemind'
-    | 'defLength';
-  const DISPLAY: Pref[] = ['themePref', 'clock24', 'showTimes', 'checklistLayout', 'habitsPlace'];
+    'themePref' | 'clock24' | 'showTimes' | 'habitsPlace' | 'alertOn' | 'fixedLead' | 'endRemind' | 'defLength';
+  const DISPLAY: Pref[] = ['themePref', 'clock24', 'showTimes', 'habitsPlace'];
   const DAY: Pref[] = ['defLength'];
   let prefs = $state<Partial<Pick<Settings, Pref>>>({});
   const V = $derived({ ...S, ...prefs });
@@ -274,17 +266,6 @@
                 {#each TIMES as [k, l] (k)}
                   <button aria-pressed={V.showTimes === k} onclick={() => pick('showTimes', k)}>{l}</button>
                 {/each}
-              </div>
-            </div>
-            <div class="setting">
-              <span class="ol">Checklist{@render here()}</span>
-              <div class="segs">
-                <button aria-pressed={V.checklistLayout === 'list'} onclick={() => pick('checklistLayout', 'list')}
-                  >A list</button
-                >
-                <button aria-pressed={V.checklistLayout === 'row'} onclick={() => pick('checklistLayout', 'row')}
-                  >A row that scrolls</button
-                >
               </div>
             </div>
             <div class="setting">

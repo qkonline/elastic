@@ -37,16 +37,15 @@ export function pickUp(
   id: string,
   list: () => HTMLElement | null,
   from: 'capsule' | 'row',
-  axis: 'x' | 'y' = 'y',
 ): void {
   if ((e.button && e.button !== 0) || p.drag) return;
   const touch = e.pointerType !== 'mouse';
   if (from === 'row' && !touch) return; // with a mouse, drag the capsule
   const x0 = e.clientX,
     y0 = e.clientY;
-  // Along the drag: the pointer's position, and how far the page (or the row) has scrolled.
-  const at = (ev: PointerEvent) => (axis === 'x' ? ev.clientX : ev.clientY);
-  const scrolled = () => (axis === 'x' ? (list()?.scrollLeft ?? 0) : window.scrollY);
+  // Along the drag: the pointer's height, and how far the page has scrolled.
+  const at = (ev: PointerEvent) => ev.clientY;
+  const scrolled = () => window.scrollY;
   const p0 = at(e),
     scroll0 = scrolled();
   let started = false,
@@ -60,7 +59,7 @@ export function pickUp(
       return;
     }
     started = true;
-    p.drag = { id, over: null, dy: 0, h: rowSize(p, list(), id, axis) };
+    p.drag = { id, over: null, dy: 0, h: rowSize(p, list(), id) };
     vibrate(15);
   };
   const hold = setTimeout(() => {
@@ -69,28 +68,19 @@ export function pickUp(
 
   // Place the task under the finger and work out where it would land.
   const follow = () => {
-    p.dragMove(last - p0 + (scrolled() - scroll0), dropIndex(p, last, list(), id, axis));
+    p.dragMove(last - p0 + (scrolled() - scroll0), dropIndex(p, last, list(), id));
   };
   // Keep scrolling while the finger rests near an edge, not only while it moves.
   const edgeScroll = () => {
     frame = 0;
     if (!started) return;
-    let lo: number, hi: number;
-    if (axis === 'x') {
-      const r = list()?.getBoundingClientRect();
-      if (!r) return;
-      lo = r.left;
-      hi = r.right;
-    } else {
-      lo = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 62;
-      hi = window.innerHeight;
-    }
+    const lo = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 62;
+    const hi = window.innerHeight;
     const back = lo + EDGE - last,
       ahead = last - (hi - EDGE);
     const v = back > 0 ? -Math.min(SPEED, back / 4) : ahead > 0 ? Math.min(SPEED, ahead / 4) : 0;
     if (!v) return;
-    if (axis === 'x') list()?.scrollBy(v, 0);
-    else window.scrollBy(0, v);
+    window.scrollBy(0, v);
     follow();
     frame = requestAnimationFrame(edgeScroll);
   };
@@ -141,15 +131,11 @@ export function pickUp(
 const rowOf = (p: Planner, root: HTMLElement | null, id: string) =>
   root?.querySelector<HTMLElement>(`[data-drag-idx="${p.day.items.findIndex((i) => i.id === id)}"]`) ?? null;
 
-/** The lifted row's full size along the drag, margins included: the gap the others open. */
-function rowSize(p: Planner, root: HTMLElement | null, id: string, axis: 'x' | 'y'): number {
+/** The lifted row's full height, margins included: the gap the others open. */
+function rowSize(p: Planner, root: HTMLElement | null, id: string): number {
   const el = rowOf(p, root, id);
   if (!el) return 60;
   const cs = getComputedStyle(el);
-  if (axis === 'x') {
-    const gap = root ? parseFloat(getComputedStyle(root).columnGap) || 0 : 0;
-    return el.offsetWidth + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight) + gap;
-  }
   return el.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
 }
 
@@ -158,15 +144,15 @@ function rowSize(p: Planner, root: HTMLElement | null, id: string, axis: 'x' | '
  * place in the layout (offsetTop), which the sliding animation doesn't change, so the answer
  * doesn't flicker while rows move out of the way.
  */
-function dropIndex(p: Planner, pos: number, root: HTMLElement | null, id: string, axis: 'x' | 'y'): number {
+function dropIndex(p: Planner, pos: number, root: HTMLElement | null, id: string): number {
   const self = p.day.items.findIndex((i) => i.id === id);
   if (!root) return self;
   const r = root.getBoundingClientRect();
-  const along = axis === 'x' ? pos - r.left + root.scrollLeft : pos - r.top;
+  const along = pos - r.top;
   for (const el of root.querySelectorAll<HTMLElement>('[data-drag-idx]')) {
     const idx = Number(el.dataset.dragIdx);
     if (idx === self) continue; // the lifted task moves with the finger; measure the others
-    const mid = axis === 'x' ? el.offsetLeft + el.offsetWidth / 2 : el.offsetTop + el.offsetHeight / 2;
+    const mid = el.offsetTop + el.offsetHeight / 2;
     if (along < mid) return idx;
   }
   return p.day.items.length;

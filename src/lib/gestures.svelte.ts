@@ -39,8 +39,10 @@ export function dayGestures(p: Planner) {
     const start = (e: TouchEvent) => {
       tracking = false;
       if (e.touches.length !== 1 || p.sheet || p.drag || gestures.refreshing) return;
-      // Capsules have their own long-press drag, and form fields need their own touches.
-      if ((e.target as Element).closest('input, textarea, select, [data-no-swipe]')) return;
+      // Capsules have their own long-press drag, and form fields need their own touches, but
+      // only while typed in: the quick-add lines at the foot of the lists take up the page.
+      const field = (e.target as Element).closest('input, textarea, select');
+      if ((field && field === document.activeElement) || (e.target as Element).closest('[data-no-swipe]')) return;
       tracking = true;
       mode = null;
       x0 = e.touches[0].clientX;
