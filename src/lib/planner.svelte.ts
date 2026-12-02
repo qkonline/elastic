@@ -30,8 +30,8 @@ import {
 import { Sync, type SyncStatus } from './sync';
 import { activeDayKey } from './today';
 import { newBuildOut, reloadToUpdate } from './update';
-import type { Day, Goal, Item, List, Review, Series, Settings } from './types';
-import { DEFAULT_SETTINGS, isDayKey, SOMEDAY, untimed, withMine } from './types';
+import type { Day, Goal, Item, Review, Series, Settings } from './types';
+import { DEFAULT_SETTINGS, isDayKey, SOMEDAY, untimed } from './types';
 import {
   type Celebration,
   type Screen,
@@ -66,30 +66,11 @@ import { tasksPart, type TasksPart } from './store/tasks';
 import { dataPart, type DataPart } from './store/data';
 import { goalsPart, type GoalsPart } from './store/goals';
 import { accountPart, type AccountPart } from './store/account';
-import { LIST_FILTER_KEY, listsPart, type ListsPart } from './store/lists';
 
 export * from './store/base';
 
-function readFilter(): string | null {
-  try {
-    return localStorage.getItem(LIST_FILTER_KEY);
-  } catch {
-    return null;
-  }
-}
-
 // The store is one class, its methods kept in files by subject (store/*.ts).
 export interface Planner {
-  listOf: ListsPart['listOf'];
-  defaultList: ListsPart['defaultList'];
-  saveList: ListsPart['saveList'];
-  addList: ListsPart['addList'];
-  editList: ListsPart['editList'];
-  moveList: ListsPart['moveList'];
-  removeList: ListsPart['removeList'];
-  relist: ListsPart['relist'];
-  setListFilter: ListsPart['setListFilter'];
-  showsInFilter: ListsPart['showsInFilter'];
   alerts: AlertsPart['alerts'];
   endReminder: AlertsPart['endReminder'];
   reviewReminder: AlertsPart['reviewReminder'];
@@ -254,11 +235,6 @@ export class Planner {
   past = $state.raw<Record<string, Day>>({});
   goals = $state.raw<Goal[]>([]);
   reviews = $state.raw<Review[]>([]);
-  /** The person's lists as stored; `allLists` has My tasks among them, in order. */
-  lists = $state.raw<List[]>([]);
-  allLists = $derived(withMine(this.lists));
-  /** Today shows only this list's tasks (null: all). Kept on this device. */
-  listFilter = $state<string | null>(readFilter());
   today = $state(todayKey());
   /** The day on screen; in the week and month views, the day they're anchored on. */
   viewKey = $state(todayKey());
@@ -501,18 +477,16 @@ export class Planner {
 
   async init(): Promise<void> {
     try {
-      const [s, series, goals, reviews, lists] = await Promise.all([
+      const [s, series, goals, reviews] = await Promise.all([
         db.getSettings(),
         db.getAllSeries(),
         db.getGoals(),
         db.getReviews(),
-        db.getLists(),
       ]);
       const seen = await db.latestClock().catch(() => undefined);
       if (seen) this.hlc.see(seen);
       this.goals = goals;
       this.reviews = reviews;
-      this.lists = lists;
       this.settings = s ? stored(s) : { ...DEFAULT_SETTINGS, themePref: this.settings.themePref };
       this.series = series;
       // Yesterday has to be loaded first: if it's still going, it's Today.
@@ -985,7 +959,7 @@ export class Planner {
 
   /** "today", "tomorrow" or "Mon 2 Nov": where a task went. */
   dayWords(key: string): string {
-    if (key === SOMEDAY) return 'no day yet';
+    if (key === SOMEDAY) return 'Someday';
     if (key === this.today) return 'today';
     if (key === addDays(this.today, 1)) return 'tomorrow';
     return shortDate(keyDate(key));
@@ -1226,17 +1200,7 @@ export class Planner {
   // ---------- notifications ----------
 }
 
-for (const part of [
-  alertsPart,
-  boardoPart,
-  savingPart,
-  timersPart,
-  tasksPart,
-  dataPart,
-  goalsPart,
-  accountPart,
-  listsPart,
-])
+for (const part of [alertsPart, boardoPart, savingPart, timersPart, tasksPart, dataPart, goalsPart, accountPart])
   Object.defineProperties(Planner.prototype, Object.getOwnPropertyDescriptors(part));
 
 export const planner = new Planner();

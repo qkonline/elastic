@@ -9,12 +9,9 @@
   import { clockToDay, dL, hhmm, hm } from '../lib/time';
   import { type Ends, endsOf } from '../lib/repeat';
   import type { Item, Kind } from '../lib/types';
-  import { MY_TASKS } from '../lib/types';
   import { reducedMotion } from '../lib/ui.svelte';
   import Fields from './Fields.svelte';
-  import ColourNote from './ColourNote.svelte';
   import IconPicker from './IconPicker.svelte';
-  import ListPick from './ListPick.svelte';
   import KindChips from './KindChips.svelte';
   import RepeatFields, { repeatShort } from './RepeatFields.svelte';
   import SwitchRow from './SwitchRow.svelte';
@@ -43,12 +40,7 @@
     min = m;
     wasNone = false;
   }
-  let own = $state(it.hue);
-  // Its list, and whether it takes the list's colour (picking a swatch gives it its own).
-  let listId = $state(it.listId || MY_TASKS);
-  let follows = $state(!!it.listHue);
-  const list = $derived(P.listOf({ listId }));
-  const hue = $derived(follows ? list.hue : own);
+  let hue = $state(it.hue);
   const late = Math.max(P.day.wrap, P.isToday ? P.n : 0);
   let fixedStr = $state(hhmm(it.fixedAt ?? Math.ceil((P.nowToday() + 30) / 15) * 15));
   let repeats = $state(it.repeat !== 'Once');
@@ -130,8 +122,6 @@
       habitId: k === 'check' || k === 'buffer' ? null : habitId,
       // Only checks show an icon (in the Checklist); a task keeps the one it had.
       icon: k === 'check' ? icon : (it.icon ?? null),
-      listId: listId === MY_TASKS ? null : listId,
-      listHue: follows,
     };
   });
   // How long it has been taking, when that's not what it's given.
@@ -153,8 +143,6 @@
       goalId: it.goalId ?? null,
       habitId: it.habitId ?? null,
       icon: it.icon ?? null,
-      listId: it.listId || null,
-      listHue: !!it.listHue,
     };
     return (
       JSON.stringify({ ...f, subtasks: f.subtasks.map((x) => x.t) }) !==
@@ -200,23 +188,8 @@
 
   {#if kind !== 'buffer'}
     <div transition:slide={unfold()}>
-      <Fields
-        field="colour"
-        {hue}
-        onHue={(h) => {
-          own = h;
-          follows = false;
-        }}
-        ringBg="var(--bg)"
-      />
-      {#if P.allLists.length > 1}
-        <ColourNote {follows} {list} onfollow={() => (follows = true)} />
-      {/if}
+      <Fields field="colour" {hue} onHue={(h) => (hue = h)} ringBg="var(--bg)" />
     </div>
-  {/if}
-
-  {#if !it.card}
-    <ListPick {listId} onpick={(id) => (listId = id)} />
   {/if}
 
   {#if !timed}

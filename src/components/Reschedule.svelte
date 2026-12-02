@@ -15,7 +15,7 @@
     ['later', 'Later'],
     ['tomorrow', 'Tomorrow'],
     ['day', 'Another day'],
-    ['someday', 'No day yet'],
+    ['someday', 'Someday'],
   ] as const;
   function pick(w: typeof where) {
     where = w;
@@ -35,7 +35,7 @@
         : where === 'tomorrow'
           ? 'Move to tomorrow'
           : where === 'someday'
-            ? 'Move to No day yet'
+            ? 'Move to Someday'
             : `Move to ${shortDate(keyDate(P.resched.date))}`,
   );
   function move() {

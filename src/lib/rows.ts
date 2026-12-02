@@ -157,13 +157,10 @@ export function itemVM(r: Row, c: Ctx): ItemVM {
   if (s === 'done' && it.marked) sub = 'marked done';
   if (pBuf) sub = 'passed';
   if (s === 'postponed') {
-    const to = !it.movedKey ? 'tomorrow' : it.movedKey === SOMEDAY ? 'no day yet' : shortDate(keyDate(it.movedKey));
-    const none = it.movedKey === SOMEDAY;
+    const to = !it.movedKey ? 'tomorrow' : it.movedKey === SOMEDAY ? 'Someday' : shortDate(keyDate(it.movedKey));
     sub = isPartial(it)
-      ? `worked ${dL(w)} · ${it.laterCopy ? (ended ? 'set aside' : 'rest later today') : none ? 'rest has no day yet' : 'rest moved to ' + to}`
-      : none
-        ? 'Moved off, no day yet'
-        : 'Moved to ' + to;
+      ? `worked ${dL(w)} · ${it.laterCopy ? (ended ? 'set aside' : 'rest later today') : 'rest moved to ' + to}`
+      : 'Moved to ' + to;
   }
   if (it.card && s === 'postponed') sub = `worked ${dL(w)} · set aside`;
   if (active && pausedTot >= 0.5) sub = `worked ${dL(w)} · paused ${dL(pausedTot)}`;

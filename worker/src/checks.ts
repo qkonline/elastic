@@ -153,8 +153,8 @@ export function alertGroups(v: unknown, now = Date.now()): AlertGroup[] | null {
   return out.sort((a, b) => a.at - b.at);
 }
 
-export type RecordKind = 'day' | 'series' | 'settings' | 'goal' | 'review' | 'list';
-const KINDS: RecordKind[] = ['day', 'series', 'settings', 'goal', 'review', 'list'];
+export type RecordKind = 'day' | 'series' | 'settings' | 'goal' | 'review';
+const KINDS: RecordKind[] = ['day', 'series', 'settings', 'goal', 'review'];
 /** What a device changed in one of an account's records: paths, each with its value and clock (shared/lww.ts). */
 export interface Patch {
   kind: RecordKind;

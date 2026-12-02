@@ -10,11 +10,6 @@
     <rect x="3" y="4" width="16" height="15" rx="2" class="a" />
     <path d="M3 9h16M8 2v4M14 2v4" class="a" />
     <rect x="7" y="12" width="4" height="4" rx="1" class="fill" />
-  {:else if t === 'lists'}
-    <path d="M8 6h11M8 11h11M8 16h11" class="a" />
-    <circle cx="4" cy="6" r="1.2" class="b" />
-    <circle cx="4" cy="11" r="1.2" class="b" />
-    <circle cx="4" cy="16" r="1.2" class="b" />
   {:else if t === 'habits'}
     <circle cx="11" cy="11" r="8" class="a soft" />
     <circle cx="11" cy="11" r="8" class="b arc" />

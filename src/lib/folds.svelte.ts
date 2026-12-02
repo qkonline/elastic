@@ -6,7 +6,7 @@ const KEY = 'elastic-day:folds';
 /** Projects kept its own until 30 Nov 2026; its `shut` is read once as where it starts. */
 const OLD_PROJECTS = 'elastic-day:projects-fold';
 
-export type FoldId = 'checklist' | 'habits' | 'projects' | 'timeline' | 'someday' | `list:${string}`;
+export type FoldId = 'checklist' | 'habits' | 'projects' | 'timeline' | 'someday';
 
 function read(): Partial<Record<FoldId, boolean>> {
   try {

@@ -151,11 +151,11 @@ await journey('Past the wrap-up', async (check) => {
   check('it said when it would be done', !!was, was);
   await p.page.evaluate(() => [...document.querySelectorAll('button[aria-label^="Reschedule"]')][0].click());
   await sleep(300);
-  await p.press('No day yet');
-  await p.press('Move to No day yet');
-  check('a missed task can lose its day, and get it back', /has no day yet/.test(await p.nudge()), await p.nudge());
+  await p.press('Someday');
+  await p.press('Move to Someday');
+  check('a missed task can go to Someday, and come back', /moved to Someday/.test(await p.nudge()), await p.nudge());
   await p.press('Undo');
-  check('with Undo', !/Moved off, no day yet/.test(await p.text()));
+  check('with Undo', !/Moved to Someday/.test(await p.text()));
   return p;
 });
 

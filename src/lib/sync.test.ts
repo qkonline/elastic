@@ -195,28 +195,6 @@ describe('sync', () => {
     expect(titles(a.p)).toEqual(['Fix the gate']);
   });
 
-  it('brings a list and its colour to the other device', async () => {
-    const a = await device({ fresh: true });
-    const b = await device();
-    const work = a.p.addList({ name: 'Work', hue: 'indigo' });
-    await a.p.addTask({
-      title: 'Report',
-      min: 30,
-      kind: 'task',
-      hue: 'indigo',
-      fixedAt: null,
-      listId: work.id,
-      listHue: true,
-    });
-    await settle();
-    expect(b.p.allLists.map((l) => l.name)).toEqual(['My tasks', 'Work']);
-    expect(b.p.listOf(b.p.day.items[0]).name).toBe('Work');
-    await b.p.editList(work.id, { name: 'Job', hue: 'yellow' });
-    await settle();
-    expect(a.p.allLists.map((l) => l.name)).toEqual(['My tasks', 'Job']);
-    expect(a.p.day.items[0].hue).toBe('yellow');
-  });
-
   it('keeps both when two devices change different tasks at once', async () => {
     const a = await device({ fresh: true });
     add(a.p, 'Write');

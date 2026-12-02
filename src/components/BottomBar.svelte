@@ -1,13 +1,13 @@
 <script lang="ts">
   import { planner as P } from '../lib/planner.svelte';
-  import { addLabel, addTask, BAR_TABS, go, type Tab } from '../lib/nav';
+  import { addLabel, addTask, go, TABS, type Tab } from '../lib/nav';
   import NavIcon from './NavIcon.svelte';
 
   // Phones: Today, Habits, Goals and Review are screens of their own; Add task sits raised in the
   // middle. The screen you're on is an open tab joined to the page above. A dot on Review says a
   // review is waiting. iPads and computers get the sidebar instead (SideNav).
-  const LEFT = BAR_TABS.slice(0, 2);
-  const RIGHT = BAR_TABS.slice(2);
+  const LEFT = TABS.slice(0, 2);
+  const RIGHT = TABS.slice(2);
   const on = (t: Tab) => P.screen.type === t;
 </script>
 

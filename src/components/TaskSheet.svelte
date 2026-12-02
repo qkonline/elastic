@@ -296,18 +296,8 @@
         {:else if it.kind !== 'buffer'}
           <div>
             <dt>Colour</dt>
-            <dd>
-              <i class="sw" style:background={hueColor(it.hue)}></i>{it.listHue && P.allLists.length > 1
-                ? `${P.listOf(it).name}'s colour`
-                : hueName(it.hue)}
-            </dd>
+            <dd><i class="sw" style:background={hueColor(it.hue)}></i>{hueName(it.hue)}</dd>
           </div>
-          {#if P.allLists.length > 1 && !it.card}
-            <div>
-              <dt>List</dt>
-              <dd>{P.listOf(it).name}</dd>
-            </div>
-          {/if}
         {/if}
         {#if it.kind === 'fixed' && v.fixedAt}
           <div>

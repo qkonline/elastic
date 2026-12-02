@@ -43,8 +43,6 @@ export function freshCopy(it: Item, extra: Partial<Item> = {}): Item {
     ...(it.habit ? { habit: it.habit } : {}),
     ...(it.habitId ? { habitId: it.habitId } : {}),
     ...(it.goalId ? { goalId: it.goalId } : {}),
-    ...(it.listId ? { listId: it.listId } : {}),
-    ...(it.listHue ? { listHue: true } : {}),
     ...(it.icon ? { icon: it.icon } : {}),
     ...(it.moves ? { moves: it.moves } : {}),
     ...extra,
@@ -578,8 +576,6 @@ function restOf(it: Item, w: number, min = remainder(it, w)): Item {
     subtasks: it.subtasks,
     goalId: it.goalId ?? null,
     habitId: it.habitId ?? null,
-    ...(it.listId ? { listId: it.listId } : {}),
-    ...(it.listHue ? { listHue: true } : {}),
     icon: it.icon ?? null,
     continued: true,
   });

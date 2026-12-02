@@ -76,7 +76,7 @@
         <button class="pri" disabled={!picked.length} onclick={() => go(picked, P.today)}
           >{rows.length === 1 ? 'Move it to today' : `Move ${picked.length} to today`}</button
         >
-        <button disabled={!picked.length} onclick={() => go(picked, SOMEDAY)}>No day yet</button>
+        <button disabled={!picked.length} onclick={() => go(picked, SOMEDAY)}>To Someday</button>
         <button onclick={() => go([], P.today)}>Leave {rows.length === 1 ? 'it' : 'them'}</button>
         {#if rows.length > 1 && !choosing}<button class="link" onclick={() => (choosing = true)}>Choose</button>{/if}
       {:else}

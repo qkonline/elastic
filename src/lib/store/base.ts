@@ -13,26 +13,13 @@ export type Celebration =
 export type Screen =
   | { type: 'today' }
   | { type: 'habits' }
-  | { type: 'lists' }
   | { type: 'goals'; quarter?: string }
   | { type: 'review'; id?: string }
   | { type: 'settings' };
 /** What the task sheet's Edit form saves. */
 export type TaskForm = Pick<
   Item,
-  | 'title'
-  | 'kind'
-  | 'min'
-  | 'hue'
-  | 'fixedAt'
-  | 'repeat'
-  | 'note'
-  | 'subtasks'
-  | 'goalId'
-  | 'habitId'
-  | 'icon'
-  | 'listId'
-  | 'listHue'
+  'title' | 'kind' | 'min' | 'hue' | 'fixedAt' | 'repeat' | 'note' | 'subtasks' | 'goalId' | 'habitId' | 'icon'
 > & { ends?: Ends };
 /** What opens over the page. */
 export type Sheet =
@@ -44,7 +31,6 @@ export type Sheet =
       kind?: Kind;
       min?: number;
       someday?: boolean;
-      listId?: string;
       preset?: { title: string; hue: Hue; habit: Habit };
     }
   | { type: 'install' }
@@ -67,7 +53,6 @@ export type ConfirmType =
   | 'others'
   | 'unaccount'
   | 'goal'
-  | 'list'
   | 'passkey';
 /** Running this far over before Done asks when it was really finished (minutes). */
 export const ASK_FINISH_OVER = 5;
@@ -134,7 +119,6 @@ export type Msg =
   | { t: 'series' }
   | { t: 'goals' }
   | { t: 'reviews' }
-  | { t: 'lists' }
   | { t: 'all' }
   | { t: 'account' };
 /** How often to check whether the alerts the account sends have changed. */
@@ -162,8 +146,6 @@ export const SERIES_FIELDS: (keyof Item)[] = [
   'habitId',
   'goalId',
   'icon',
-  'listId',
-  'listHue',
 ];
 /** How far back stored days are kept at hand for habit streaks and history. */
 export const PAST_DAYS = 400;

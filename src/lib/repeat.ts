@@ -237,8 +237,6 @@ export function seriesFromItem(it: Item, from: string, id = it.seriesId ?? uid()
     ...(it.habit ? { habit: it.habit } : {}),
     ...(it.habitId ? { habitId: it.habitId } : {}),
     ...(it.goalId ? { goalId: it.goalId } : {}),
-    ...(it.listId ? { listId: it.listId } : {}),
-    ...(it.listHue ? { listHue: true } : {}),
     ...(it.icon ? { icon: it.icon } : {}),
   };
 }
@@ -271,8 +269,6 @@ export function itemFromSeries(s: Series, key: string): Item {
     ...(s.habit ? { habit: s.habit } : {}),
     ...(s.habitId ? { habitId: s.habitId } : {}),
     ...(s.goalId ? { goalId: s.goalId } : {}),
-    ...(s.listId ? { listId: s.listId } : {}),
-    ...(s.listHue ? { listHue: true } : {}),
     ...(s.icon ? { icon: s.icon } : {}),
   });
 }
@@ -393,8 +389,6 @@ export function syncSeriesInto(day: Day, next: Series | null, prev: Series | nul
       habit: next!.habit,
       habitId: next!.habitId ?? null,
       goalId: next!.goalId ?? null,
-      listId: next!.listId ?? null,
-      listHue: next!.listHue ?? false,
       icon: next!.icon ?? null,
     };
   }

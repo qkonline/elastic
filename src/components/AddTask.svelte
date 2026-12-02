@@ -7,7 +7,6 @@
   import { habitDefaults } from '../lib/habits';
   import { stripSegs } from '../lib/rows';
   import { isPartial } from '../lib/schedule';
-  import { parseQuick } from '../lib/parse';
   import { pastedSteps } from '../lib/steps';
   import type { Ends } from '../lib/repeat';
   import type { Habit, Hue, Kind } from '../lib/types';
@@ -15,9 +14,7 @@
   import { reducedMotion } from '../lib/ui.svelte';
   import Fields from './Fields.svelte';
   import HabitFields from './HabitFields.svelte';
-  import ColourNote from './ColourNote.svelte';
   import KindChips from './KindChips.svelte';
-  import ListPick from './ListPick.svelte';
   import RepeatFields, { repeatShort } from './RepeatFields.svelte';
   import SwitchRow from './SwitchRow.svelte';
 
@@ -34,31 +31,18 @@
     min: startLength,
     someday = false,
     preset,
-    listId: startList,
   }: {
     at?: number;
     kind?: Kind;
     min?: number;
     someday?: boolean;
     preset?: { title: string; hue: Hue; habit: Habit };
-    listId?: string;
   } = $props();
   let title = $state(untrack(() => preset?.title ?? ''));
   let kind = $state<Kind>(
     untrack(() => (preset ? 'habit' : startKind === 'check' ? 'task' : (startKind ?? (at != null ? 'fixed' : 'task')))),
   );
   let hue = $state<Hue | null>(untrack(() => preset?.hue ?? null));
-  // Its list: the one it was added from, else the one Today is showing, else the default.
-  let listId = $state(
-    untrack(
-      () =>
-        startList ??
-        (P.listFilter && P.allLists.some((l) => l.id === P.listFilter) ? P.listFilter : P.defaultList().id),
-    ),
-  );
-  const list = $derived(P.listOf({ listId }));
-  // With lists, a task takes its list's colour until another is picked (not a habit's).
-  const follows = $derived(hue == null && kind !== 'habit' && kind !== 'buffer' && P.allLists.length > 1);
   // Buffers and fixed times always take time, so they start at 30 minutes when No time was
   // picked; going back to Task brings No time back, so trying a type costs nothing.
   const startMin = untrack(() => startLength ?? (startKind === 'check' ? 0 : P.settings.defLength));
@@ -103,7 +87,7 @@
   const WHEN = $derived([
     ['here', named(P.viewKey)],
     ['day', 'Another day'],
-    ['someday', 'No day yet'],
+    ['someday', 'Someday'],
   ] as const);
   const target = $derived(when === 'here' ? P.viewKey : when === 'someday' ? SOMEDAY : date || P.viewKey);
   const elsewhere = $derived(target !== P.viewKey);
@@ -125,7 +109,7 @@
     return { segs, end: Math.max(P.sch.finish, ...rows.map((r) => r.end)) + min };
   });
   const past = $derived(preview ? Math.round(preview.end - P.planDay.wrap) : 0);
-  const sel = $derived(hue ?? (follows ? list.hue : kind === 'fixed' ? 'indigo' : kind === 'habit' ? 'lime' : 'cyan'));
+  const sel = $derived(hue ?? (kind === 'fixed' ? 'indigo' : kind === 'habit' ? 'lime' : 'cyan'));
   const placeholder = $derived(
     when === 'someday'
       ? 'What can wait for a day?'
@@ -167,49 +151,23 @@
     names.forEach((t, i) => addOne(t, more || i < names.length - 1));
   }
   const add = () => ok && addAll(false);
-  // What the name says: "30m at 3pm #Work" sets the length, a fixed time and the list.
-  const read = (t: string) => (kind === 'habit' ? null : parseQuick(t, P.allLists, P.settings.clock24));
-  const reads = $derived.by(() => {
-    const q = !lines.length ? read(title) : null;
-    if (!q || q.title === title.trim()) return [];
-    return [
-      q.min != null ? dL(q.min) : '',
-      q.at != null ? `at ${fT(q.at, P.settings.clock24)}` : '',
-      q.listId ? P.listOf({ listId: q.listId }).name : '',
-    ].filter(Boolean);
-  });
-  function addOne(name: string, more: boolean) {
+  function addOne(title: string, more: boolean) {
     if (kind === 'habit') {
-      void P.addTask({ title: name, min: 0, kind, hue: sel, fixedAt: null, repeat: habitRepeat, habit, more, listId });
+      void P.addTask({ title, min: 0, kind, hue: sel, fixedAt: null, repeat: habitRepeat, habit, more });
       return;
     }
-    const q = read(name)!;
-    let k: Kind = timed ? kind : 'check';
-    let m = timed ? Math.max(1, min) : 0;
-    if (q.min != null) {
-      m = q.min;
-      if (k === 'check') k = 'task';
-    }
-    let fixedAt = k === 'fixed' ? fixedAtPicked : null;
-    if (q.at != null) {
-      k = 'fixed';
-      m = m || 30;
-      fixedAt = elsewhere ? q.at : clockToDay(q.at, late);
-    }
-    const lid = q.listId ?? listId;
-    const own = !(follows || (hue == null && q.listId && P.allLists.length > 1));
+    const k = timed ? kind : 'check';
+    const fixedAt = k === 'fixed' ? fixedAtPicked : null;
     void P.addTask({
-      title: q.title,
+      title,
       more,
-      min: m,
+      min: timed ? Math.max(1, min) : 0,
       kind: k,
-      hue: own ? sel : P.listOf({ listId: lid }).hue,
+      hue: sel,
       fixedAt,
       repeat: repeats && when !== 'someday' ? repeat : 'Once',
       ends: repeats && when !== 'someday' ? ends : null,
       on: elsewhere ? target : undefined,
-      listId: lid,
-      listHue: !own && k !== 'buffer',
     });
   }
   const enter = (e: KeyboardEvent) => e.key === 'Enter' && !e.isComposing && add();
@@ -230,12 +188,6 @@
     {placeholder}
     aria-label="Task name"
   />
-
-  {#if reads.length}
-    <p class="reads" aria-live="polite">
-      Reads as <b>{reads.join(' · ')}</b>
-    </p>
-  {/if}
 
   {#if lines.length}
     <div class="lines">
@@ -267,14 +219,7 @@
   {#if kind !== 'buffer'}
     <div transition:slide={unfold()}>
       <Fields field="colour" hue={sel} onHue={(h) => (hue = h)} ringBg="var(--bg)" />
-      {#if kind !== 'habit' && P.allLists.length > 1}
-        <ColourNote follows={hue == null} {list} onfollow={() => (hue = null)} />
-      {/if}
     </div>
-  {/if}
-
-  {#if kind !== 'habit'}
-    <ListPick {listId} onpick={(id) => (listId = id)} />
   {/if}
 
   {#if kind === 'habit'}
@@ -301,7 +246,7 @@
       {#if when === 'day'}
         <input class="date" type="date" aria-label="Date" min={P.today} bind:value={date} transition:slide={unfold()} />
       {:else if when === 'someday'}
-        <p class="lnote" transition:slide={unfold()}>It waits in {list.name} until you give it a day.</p>
+        <p class="lnote" transition:slide={unfold()}>No day yet. It waits in Someday until you plan it.</p>
       {/if}
     </div>
     {#if when !== 'someday'}
@@ -352,7 +297,7 @@
           ? 'Goes in your Habits, on each day it is due.'
           : 'Goes on your checklist, on each day it is due.'
         : when === 'someday'
-          ? `Goes to ${list.name}, with no day yet.`
+          ? 'Goes to Someday, at the foot of Today.'
           : elsewhere
             ? !timed
               ? `Goes on the checklist ${target === tomorrow ? 'tomorrow' : `on ${dayName}`}.`
@@ -375,15 +320,6 @@
 </div>
 
 <style>
-  .reads {
-    margin: -6px 0 0;
-    font: 400 13px/1.4 var(--font);
-    color: var(--muted);
-  }
-  .reads b {
-    font-weight: 500;
-    color: var(--text);
-  }
   .past {
     color: var(--redT);
   }

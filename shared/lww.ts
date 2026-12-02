@@ -24,7 +24,7 @@ export const ZERO: Clock = '0';
 /** A record as paths: each one's value and when it was set. */
 export type Paths = Record<string, [unknown, Clock]>;
 export type Values = Record<string, unknown>;
-export type Kind = 'day' | 'series' | 'settings' | 'goal' | 'review' | 'list';
+export type Kind = 'day' | 'series' | 'settings' | 'goal' | 'review';
 
 /** How high the three-character counter goes. */
 const COUNT = 36 ** 3;

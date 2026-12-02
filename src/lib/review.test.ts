@@ -60,24 +60,6 @@ describe('goalProgress', () => {
 });
 
 describe('reviewNumbers', () => {
-  it('adds up time by list once there are lists, with My tasks for the rest', () => {
-    const items = [
-      done('Report', 'cyan', 540, 600, { listId: 'w' }),
-      done('Email', 'cyan', 600, 630, { listId: 'w' }),
-      done('Gym', 'orange', 630, 660),
-      done('Gone', 'orange', 660, 670, { listId: 'deleted' }),
-    ];
-    const lists = [{ id: 'w', name: 'Work', hue: 'indigo' as const, order: 1 }];
-    const n = reviewNumbers(lookup([day('2026-10-12', items)]), '2026-10-12', '2026-10-18', '2026-10-18', 600, lists);
-    expect(n.byList).toEqual([
-      { name: 'Work', hue: 'indigo', min: 90 },
-      { name: 'My tasks', hue: 'cyan', min: 40 },
-    ]);
-    expect(
-      reviewNumbers(lookup([day('2026-10-12', items)]), '2026-10-12', '2026-10-18', '2026-10-18', 600).byList,
-    ).toBeUndefined();
-  });
-
   it('adds up the week', () => {
     const days = [
       day('2026-10-12', [

@@ -16,9 +16,7 @@
   const showTimes = $derived(
     !P.isToday || P.settings.showTimes === 'always' || (P.settings.showTimes === 'started' && P.day.dayStarted != null),
   );
-  // A list picked above Today leaves out the other lists' tasks (and the pauses drawn under them);
-  // the times stay those of the whole plan.
-  const all = $derived(
+  const rows = $derived(
     timelineRows({
       day: P.day,
       rows: P.sch.rows,
@@ -29,20 +27,12 @@
       count: (it) => P.repeatCount(it),
     }),
   );
-  const rows = $derived.by(() => {
-    if (!P.listFilter) return all;
-    let hid = false;
-    return all.filter((r) => {
-      if (r.type === 'item') return !(hid = !P.showsInFilter(r.it));
-      return !(r.type === 'pause' && hid);
-    });
-  });
   // While a task is dragged, the rows between its old and new place slide to open a gap.
   const shifts = $derived(dragShifts(rows, P.drag, P.day.items.length));
   // The title bar's count, as everywhere else: a task counts once, and is done once all of it is.
   const st = $derived(dayStats(P.day, P.n));
   const moved = (key: string) => (shifts[key] ? `translateY(${shifts[key]}px)` : undefined);
-  // Its title bar folds it like the other lists; the row at its foot adds a timed task.
+  // Its title bar folds it like the other lists; its + and the line at the foot add a timed task.
   const opened = $derived(isOpen('timeline'));
   const length = $derived(P.settings.defLength || 30);
   const unfold = () => ({ duration: reducedMotion.current ? 0 : 220, easing: cubicOut });

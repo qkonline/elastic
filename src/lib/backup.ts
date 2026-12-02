@@ -1,11 +1,11 @@
-// Export / import. Version 3 holds everything (settings, repeating series, every day, goals,
-// reviews and, since 30 Nov 2026, lists); version 2 is the same without goals and reviews. Version 1 files hold a single
+// Export / import. Version 3 holds everything (settings, repeating series, every day, goals
+// and reviews); version 2 is the same without goals and reviews. Version 1 files hold a single
 // day ({ items, dayStart, wrap }) and import into the day being viewed.
 
 import { newItem, uid } from './actions';
 import { isIcon } from './icons';
 import { dkey } from './time';
-import type { Day, Goal, Habit, Hue, Item, Kind, List, Review, ReviewNumbers, Series, Settings, Status } from './types';
+import type { Day, Goal, Habit, Hue, Item, Kind, Review, ReviewNumbers, Series, Settings, Status } from './types';
 import { DEFAULT_SETTINGS, FIXED_LEADS, isHue, untimed } from './types';
 
 export interface Backup {
@@ -17,19 +17,10 @@ export interface Backup {
   days: Day[];
   goals: Goal[];
   reviews: Review[];
-  lists: List[];
 }
 
 export type Parsed =
-  | {
-      kind: 'full';
-      settings: Settings;
-      series: Series[];
-      days: Day[];
-      goals: Goal[];
-      reviews: Review[];
-      lists: List[];
-    }
+  | { kind: 'full'; settings: Settings; series: Series[]; days: Day[]; goals: Goal[]; reviews: Review[] }
   | { kind: 'day'; items: Item[]; dayStart: number; wrap: number };
 
 const KINDS: Kind[] = ['task', 'buffer', 'fixed', 'check', 'habit'];
@@ -121,8 +112,6 @@ export function normalizeItem(raw: unknown): Item {
     ...(kind === 'habit' ? { habit, progress: Math.max(0, num(r.progress, 0)!) } : {}),
     ...(typeof r.habitId === 'string' && r.habitId ? { habitId: r.habitId } : {}),
     ...(typeof r.goalId === 'string' && r.goalId ? { goalId: r.goalId } : {}),
-    ...(typeof r.listId === 'string' && r.listId && r.listId.length <= 64 ? { listId: r.listId } : {}),
-    ...(r.listHue === true ? { listHue: true } : {}),
     ...(isIcon(r.icon) ? { icon: r.icon } : {}),
     ...(cardLink(r.card) ? { card: cardLink(r.card)! } : {}),
     ...(timed && typeof r.run === 'string' && r.run.length <= 64
@@ -203,8 +192,6 @@ export function normalizeSeries(raw: unknown, index: number): Series | null {
     ...(kind === 'habit' ? { habit } : {}),
     ...(typeof r.habitId === 'string' && r.habitId ? { habitId: r.habitId } : {}),
     ...(typeof r.goalId === 'string' && r.goalId ? { goalId: r.goalId } : {}),
-    ...(typeof r.listId === 'string' && r.listId && r.listId.length <= 64 ? { listId: r.listId } : {}),
-    ...(r.listHue === true ? { listHue: true } : {}),
     ...(isIcon(r.icon) ? { icon: r.icon } : {}),
     ...(r.ends === 'times' || r.ends === 'date' ? { ends: r.ends } : {}),
     ...(skipsOf(r.skips) ? { skips: skipsOf(r.skips) } : {}),
@@ -241,24 +228,12 @@ export function normalizeSettings(raw: unknown): Settings {
     onboarded: true,
     endRemind: r.endRemind === true,
     habitsPlace: r.habitsPlace === 'separate' ? 'separate' : 'checklist',
-    defList: typeof r.defList === 'string' && r.defList && r.defList.length <= 64 ? r.defList : d.defList,
     defLength: Math.min(720, Math.max(0, Math.round(num(r.defLength, d.defLength)!))),
     reviewDay:
       Number.isInteger(r.reviewDay) && (r.reviewDay as number) >= 0 && (r.reviewDay as number) <= 6
         ? (r.reviewDay as number)
         : d.reviewDay,
     reviewAt: Math.max(0, Math.min(1439, Math.round(num(r.reviewAt, d.reviewAt)!))),
-  };
-}
-
-export function normalizeList(raw: unknown, index = 0): List | null {
-  const r = obj(raw);
-  if (typeof r.id !== 'string' || !r.id || r.id.length > 64) return null;
-  return {
-    id: r.id,
-    name: str(r.name, '').trim().slice(0, 60) || 'Untitled',
-    hue: isHue(r.hue) ? r.hue : 'cyan',
-    order: num(r.order, index)!,
   };
 }
 
@@ -308,15 +283,6 @@ function normalizeNumbers(raw: unknown): ReviewNumbers | null {
         hue: isHue(x.hue) ? (x.hue as Hue) : null,
         min: n0(x.min),
       })),
-    ...(Array.isArray(r.byList)
-      ? {
-          byList: r.byList
-            .slice(0, 50)
-            .map(obj)
-            .filter((x) => isHue(x.hue))
-            .map((x) => ({ name: str(x.name, '').slice(0, 60), hue: x.hue as Hue, min: n0(x.min) })),
-        }
-      : {}),
     byHue: (Array.isArray(r.byHue) ? r.byHue : [])
       .map(obj)
       .filter((x) => isHue(x.hue))
@@ -391,7 +357,6 @@ export function parseBackup(text: string): Parsed | { error: string } {
       days: d.days.map(normalizeDay).filter((x): x is Day => !!x),
       goals: Array.isArray(d.goals) ? d.goals.map(normalizeGoal).filter((x): x is Goal => !!x) : [],
       reviews: Array.isArray(d.reviews) ? d.reviews.map(normalizeReview).filter((x): x is Review => !!x) : [],
-      lists: Array.isArray(d.lists) ? d.lists.map(normalizeList).filter((x): x is List => !!x) : [],
     };
   }
   if (Array.isArray(d.items)) {

@@ -6,8 +6,8 @@
   import KindMark from './KindMark.svelte';
 
   // Tasks with no day yet: each opens to be planned (or changed), and with `drag` (the column
-  // beside the plan) can be dragged onto a day. `items`: just these (one list's).
-  let { drag = false, items }: { drag?: boolean; items?: Item[] } = $props();
+  // beside the plan) can be dragged onto a day. Add to Someday at the end.
+  let { drag = false }: { drag?: boolean } = $props();
 
   function sub(it: Item): string {
     const len =
@@ -27,7 +27,7 @@
 </script>
 
 <ul class="list">
-  {#each items ?? P.someday as it (it.id)}
+  {#each P.someday as it (it.id)}
     <li>
       <button
         class="row"
