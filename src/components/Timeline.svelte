@@ -113,7 +113,8 @@
     position: relative;
     list-style: none;
     margin: 0;
-    padding: 2px 14px 8px 12px;
+    --tl-x: 12px;
+    padding: 2px 14px 8px var(--tl-x);
     display: flex;
     flex-direction: column;
   }
@@ -125,7 +126,7 @@
     z-index: 1;
     top: 10px;
     bottom: 12px;
-    left: calc(var(--px) + var(--tc) + var(--sc) / 2 - 1px);
+    left: calc(var(--tl-x) + var(--tc) + var(--sc) / 2 - 1px);
     width: 2px;
     border-radius: 1px;
     background: var(--line);
