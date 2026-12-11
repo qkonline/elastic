@@ -179,7 +179,7 @@
     cursor: pointer;
   }
   .clear {
-    margin: 8px var(--px) 20px;
+    margin: 32px var(--px) 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
