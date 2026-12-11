@@ -38,7 +38,7 @@
   const unfold = () => ({ duration: reducedMotion.current ? 0 : 220, easing: cubicOut });
 </script>
 
-<div class="thead">
+<section class="tcard" class:shut={!opened} aria-label="Timeline" data-card="timeline">
   <SectionHead
     icon="timed"
     title="Timeline"
@@ -46,70 +46,74 @@
     open={opened}
     ontoggle={() => setOpen('timeline', !opened)}
     controls="timeline-rows"
+    inset
+    card="timeline"
   />
-</div>
-{#if opened}
-  <div id="timeline-rows" transition:slide={unfold()}>
-    {#if rows.length}
-      <ol
-        class="timeline"
-        class:no-times={!showTimes}
-        class:sorting={!!P.drag}
-        bind:this={listEl}
-        aria-label="Plan for the day"
-      >
-        {#each rows as r (r.key)}
-          {#if r.type === 'item'}
-            <ItemRow v={r} list={() => listEl} shift={shifts[r.key] ?? 0} />
-          {:else if r.type === 'gap'}
-            <li class="gap" style:transform={moved(r.key)}>
-              <span></span>
-              <span class="gline"><span></span></span>
-              <span class="gtext"><span>{r.gap}</span> unaccounted for</span>
-            </li>
-          {:else if r.type === 'pause'}
-            <!-- The task above, paused part-way: its bar goes on through the pause (drawn like idle
+  {#if opened}
+    <div id="timeline-rows" transition:slide={unfold()}>
+      {#if rows.length}
+        <ol
+          class="timeline"
+          class:no-times={!showTimes}
+          class:sorting={!!P.drag}
+          bind:this={listEl}
+          aria-label="Plan for the day"
+        >
+          {#each rows as r (r.key)}
+            {#if r.type === 'item'}
+              <ItemRow v={r} list={() => listEl} shift={shifts[r.key] ?? 0} />
+            {:else if r.type === 'gap'}
+              <li class="gap" style:transform={moved(r.key)}>
+                <span></span>
+                <span class="gline"><span></span></span>
+                <span class="gtext"><span>{r.gap}</span> unaccounted for</span>
+              </li>
+            {:else if r.type === 'pause'}
+              <!-- The task above, paused part-way: its bar goes on through the pause (drawn like idle
            time) to a short piece of its own colour where it finished. -->
-            <li class="gap pause" style:transform={moved(r.key)}>
-              <span></span>
-              <span class="gline"><span></span></span>
-              <span class="gtext"><span>{r.pause}</span> paused</span>
-              <span></span>
-              <span class="pbar" style:--bar={r.bar} style:opacity={r.faded ? 0.45 : 1}><span></span></span>
-              <span class="ptext">{r.then}</span>
-            </li>
-          {:else if r.type === 'wrap'}
-            <li class="wrap" style:transform={moved(r.key)}>
-              <span></span>
-              <span class="wline"></span>
-              <span class="wtext">Wrap-up at {r.at}</span>
-            </li>
-          {:else}
-            <li class="now" aria-label="Now" style:transform={moved(r.key)}><NowLine /></li>
-          {/if}
-        {/each}
-      </ol>
-    {/if}
-    {#if !P.locked}
-      <div class="qa"><AddRow label="Add a task" onclick={() => P.openSheet({ type: 'add', min: length })} /></div>
-    {/if}
-  </div>
-{/if}
+              <li class="gap pause" style:transform={moved(r.key)}>
+                <span></span>
+                <span class="gline"><span></span></span>
+                <span class="gtext"><span>{r.pause}</span> paused</span>
+                <span></span>
+                <span class="pbar" style:--bar={r.bar} style:opacity={r.faded ? 0.45 : 1}><span></span></span>
+                <span class="ptext">{r.then}</span>
+              </li>
+            {:else if r.type === 'wrap'}
+              <li class="wrap" style:transform={moved(r.key)}>
+                <span></span>
+                <span class="wline"></span>
+                <span class="wtext">Wrap-up at {r.at}</span>
+              </li>
+            {:else}
+              <li class="now" aria-label="Now" style:transform={moved(r.key)}><NowLine /></li>
+            {/if}
+          {/each}
+        </ol>
+      {/if}
+      {#if !P.locked}
+        <AddRow label="Add a task" onclick={() => P.openSheet({ type: 'add', min: length })} />
+      {/if}
+    </div>
+  {/if}
+</section>
 
 <style>
-  .thead {
-    margin: 14px var(--px) 0;
-  }
-  .qa {
-    margin: 4px var(--px) 0;
+  /* A card like the other lists (11 Dec 2026, the user's design). */
+  .tcard {
+    margin: 14px var(--px) 2px;
+    padding-bottom: 6px;
     border-radius: var(--r-card);
     background: var(--raised);
+  }
+  .tcard.shut {
+    padding-bottom: 0;
   }
   .timeline {
     position: relative;
     list-style: none;
     margin: 0;
-    padding: 10px var(--px) 12px;
+    padding: 2px 14px 8px 12px;
     display: flex;
     flex-direction: column;
   }

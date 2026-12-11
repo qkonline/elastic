@@ -1,8 +1,12 @@
 <script lang="ts">
-  // The title bar of a list on the day (Checklist, Habits, Projects, Timed tasks): a tinted band
+  import { cardHandle } from '../lib/cardDrag.svelte';
+  import type { CardId } from '../lib/types';
+
+  // The title bar of a list on the day (Checklist, Habits, Projects, Timeline): the top of its card,
   // with the list's two-tone icon, its name and how many are done. Inside a card (`inset`) it runs
   // across the card's top; on its own it's a band of its own.
-  // With `ontoggle`, the bar is a button that folds the list under it open and shut.
+  // With `ontoggle`, the bar is a button that folds the list under it open and shut. With `card`,
+  // holding it (or dragging it with a mouse, or Alt+Up/Down) moves the card among the others.
   let {
     icon,
     title,
@@ -11,6 +15,7 @@
     open = false,
     ontoggle,
     controls,
+    card,
   }: {
     icon: 'checks' | 'habits' | 'projects' | 'timed' | 'someday' | 'upcoming';
     title: string;
@@ -19,6 +24,7 @@
     open?: boolean;
     ontoggle?: () => void;
     controls?: string;
+    card?: CardId;
   } = $props();
 </script>
 
@@ -54,12 +60,20 @@
 
 {#if ontoggle}
   <h2 class="shead tog" class:inset class:open>
-    <button class="fold" aria-expanded={open} aria-controls={controls} onclick={ontoggle}>
-      {@render glyph()}
-      <span class="t">{title}</span>
-      {#if tally}<span class="tally">{tally}</span>{/if}
-      <svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" /></svg>
-    </button>
+    {#if card}
+      <button
+        class="fold movable"
+        aria-expanded={open}
+        aria-controls={controls}
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        onclick={ontoggle}
+        {@attach cardHandle(card, title)}
+      >
+        {@render inner()}
+      </button>
+    {:else}
+      <button class="fold" aria-expanded={open} aria-controls={controls} onclick={ontoggle}>{@render inner()}</button>
+    {/if}
   </h2>
 {:else}
   <div class="shead" class:inset>
@@ -69,26 +83,30 @@
   </div>
 {/if}
 
+{#snippet inner()}
+  {@render glyph()}
+  <span class="t">{title}</span>
+  {#if tally}<span class="tally">{tally}</span>{/if}
+  <svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" /></svg>
+{/snippet}
+
 <style>
+  /* Plain since 11 Dec 2026 (the user's design): the card around it is enough, no tint or rule. */
   .shead {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 0 14px 0 12px;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 16px 0 14px;
     box-sizing: border-box;
     border-radius: var(--r-card);
-    background: color-mix(in oklab, var(--accent) 10%, var(--raised));
-  }
-  .shead.inset {
-    border-radius: var(--r-card) var(--r-card) 0 0;
-    border-bottom: 1px solid color-mix(in oklab, var(--accent) 16%, var(--border));
+    background: transparent;
   }
   h2 {
     flex: 1;
     min-width: 0;
     margin: 0;
-    font: 600 15px/1.2 var(--font);
+    font: 600 16px/1.2 var(--font);
     letter-spacing: -0.01em;
     color: var(--text);
   }
@@ -98,21 +116,19 @@
     padding: 0;
     font: inherit;
   }
-  .tog.open.inset {
-    border-radius: var(--r-card) var(--r-card) 0 0;
-  }
-  .tog:not(.open).inset {
-    border-radius: var(--r-card);
-    border-bottom: none;
+  .movable {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
   .tog .fold {
     flex: 1;
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
+    gap: 12px;
+    min-height: 52px;
     margin: 0;
-    padding: 0 14px 0 12px;
+    padding: 0 16px 0 14px;
     border: none;
     border-radius: inherit;
     background: transparent;
@@ -123,7 +139,7 @@
   .t {
     flex: 1;
     min-width: 0;
-    font: 600 15px/1.2 var(--font);
+    font: 600 16px/1.2 var(--font);
     letter-spacing: -0.01em;
   }
   .chev {

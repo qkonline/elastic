@@ -6,7 +6,7 @@ import { newItem, uid } from './actions';
 import { isIcon } from './icons';
 import { dkey } from './time';
 import type { Day, Goal, Habit, Hue, Item, Kind, Review, ReviewNumbers, Series, Settings, Status } from './types';
-import { DEFAULT_SETTINGS, FIXED_LEADS, isHue, untimed } from './types';
+import { cardOrder, DEFAULT_SETTINGS, FIXED_LEADS, isHue, untimed } from './types';
 
 export interface Backup {
   app: 'elastic-day';
@@ -228,6 +228,7 @@ export function normalizeSettings(raw: unknown): Settings {
     onboarded: true,
     endRemind: r.endRemind === true,
     habitsPlace: r.habitsPlace === 'separate' ? 'separate' : 'checklist',
+    cardOrder: cardOrder(r.cardOrder),
     defLength: Math.min(720, Math.max(0, Math.round(num(r.defLength, d.defLength)!))),
     reviewDay:
       Number.isInteger(r.reviewDay) && (r.reviewDay as number) >= 0 && (r.reviewDay as number) <= 6

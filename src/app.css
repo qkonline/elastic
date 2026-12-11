@@ -565,3 +565,23 @@ html.sd-dragging * {
   outline-offset: -2px;
   border-radius: var(--r-card);
 }
+
+/* Moving one of Today's cards by its title bar (lib/cardDrag.svelte.ts). */
+.card-lifted {
+  position: relative;
+  z-index: 6;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+  scale: 1.01;
+  transition:
+    scale 150ms ease,
+    box-shadow 150ms ease;
+}
+.card-sliding {
+  transition: translate 180ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-lifted,
+  .card-sliding {
+    transition: none;
+  }
+}

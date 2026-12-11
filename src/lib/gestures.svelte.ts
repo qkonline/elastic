@@ -2,6 +2,7 @@
 // from the top to refresh. Touch events (not pointer events) because the browser keeps sending
 // them while it scrolls, so a gesture can be told apart from a scroll as it happens.
 
+import { cardDrag } from './cardDrag.svelte';
 import type { Planner } from './planner.svelte';
 
 /** How far (px, finger travel) a swipe has to go to change day; a quick flick needs less. */
@@ -52,7 +53,8 @@ export function dayGestures(p: Planner) {
 
     const move = (e: TouchEvent) => {
       if (!tracking) return;
-      if (p.drag || e.touches.length !== 1) return cancel();
+      // A held task or card is being moved, not the day.
+      if (p.drag || cardDrag.on || e.touches.length !== 1) return cancel();
       const dx = e.touches[0].clientX - x0,
         dy = e.touches[0].clientY - y0;
       if (!mode) {

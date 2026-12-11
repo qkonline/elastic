@@ -5,6 +5,7 @@
   import { type FoldId, isOpen, setOpen } from '../lib/folds.svelte';
   import { reducedMotion } from '../lib/ui.svelte';
   import SectionHead from './SectionHead.svelte';
+  import { type CardId, CARDS } from '../lib/types';
 
   // A list on the day (Checklist, Habits, Projects, Someday) under its title bar. Every list
   // works the same way (30 Nov 2026, the user asked): the bar folds it to just the bar and opens
@@ -17,7 +18,6 @@
     tally = '',
     count,
     children,
-    strip,
     foot,
     list = $bindable(null),
     kind = '',
@@ -31,8 +31,6 @@
     count: number;
     /** The entries, as <li>s. */
     children: Snippet;
-    /** Shown under the title bar, above the entries. */
-    strip?: Snippet;
     /** Under the entries: the Add row. */
     foot?: Snippet;
     list?: HTMLUListElement | null;
@@ -43,15 +41,25 @@
   } = $props();
 
   const opened = $derived(isOpen(id, fallback));
+  // Today's cards can be moved by their title bars (Someday stays at the foot).
+  const card = untrack(() => (CARDS.includes(id as CardId) ? (id as CardId) : undefined));
   const uid = untrack(() => `sec-${id}`);
   const unfold = () => ({ duration: reducedMotion.current ? 0 : 220, easing: cubicOut });
 </script>
 
-<section class="sec {kind}" class:barred={!opened} aria-label={label}>
-  <SectionHead {icon} title={label} {tally} inset open={opened} ontoggle={() => setOpen(id, !opened)} controls={uid} />
+<section class="sec {kind}" class:barred={!opened} aria-label={label} data-card={card}>
+  <SectionHead
+    {icon}
+    title={label}
+    {tally}
+    inset
+    open={opened}
+    ontoggle={() => setOpen(id, !opened)}
+    controls={uid}
+    {card}
+  />
   {#if opened}
     <div class="all" id={uid} transition:slide={unfold()}>
-      {#if count && strip}{@render strip()}{/if}
       {#if count}
         <ul bind:this={list}>
           {@render children()}

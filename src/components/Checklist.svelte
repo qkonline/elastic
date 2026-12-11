@@ -1,6 +1,6 @@
 <script lang="ts">
   import { justDragged, pickUp, tapped } from '../lib/drag';
-  import { habitMet, habitValue, isHabit } from '../lib/habits';
+  import { habitMet, isHabit } from '../lib/habits';
   import { iconOf } from '../lib/icons';
   import { planner as P } from '../lib/planner.svelte';
   import { dockable } from '../lib/ui.svelte';
@@ -16,9 +16,8 @@
   // their own (Settings), as `mode` says. Like a task's Start button, ticking waits for the day
   // to start (unticking never does); tapping one before then says so. Entries are in the day's
   // order: press and hold one (or drag it with a mouse) to move it. Each entry has its icon on
-  // the left and its box or ring on the right, a strip under the title fills in as they're done,
-  // and the done ones gather at the bottom under "Done today". The title bar folds it; its + and
-  // the line at the foot add to it (a habit through New task).
+  // the left and its box or ring on the right, and the done ones gather at the bottom under "Done
+  // today". The title bar folds it (and, held, moves the card); the row at its foot adds to it.
   let { mode }: { mode: 'both' | 'checks' | 'habits' } = $props();
 
   const entries = $derived(
@@ -50,17 +49,6 @@
   // be slipped). A check moved to another day has been dealt with too.
   const finished = (it: Item) =>
     isHabit(it) ? it.habit.type !== 'quit' && habitMet(P.day, it, P.n) : it.status !== 'todo';
-  // How far each one has got, for the strip.
-  const share = (it: Item) =>
-    isHabit(it)
-      ? habitMet(P.day, it, P.n)
-        ? 1
-        : it.habit.type === 'check' || it.habit.type === 'quit'
-          ? 0
-          : Math.min(1, habitValue(P.day, it, P.n) / it.habit.target)
-      : it.status === 'done'
-        ? 1
-        : 0;
   // The list's order: still to do, then done.
   const shown = $derived([...entries.filter((e) => !finished(e.it)), ...entries.filter((e) => finished(e.it))]);
   const firstDone = $derived(shown.findIndex((e) => finished(e.it)));
@@ -153,13 +141,6 @@
     {fallback}
     bind:list
   >
-    {#snippet strip()}
-      <div class="strip" aria-hidden="true">
-        {#each entries as { it } (it.id)}
-          <span style:--c={hueColor(it.hue)}><i style:width="{share(it) * 100}%"></i></span>
-        {/each}
-      </div>
-    {/snippet}
     {#snippet children()}
       {#each shown as { it, idx }, i (it.id)}
         {#if i === firstDone}
@@ -247,25 +228,6 @@
   .done .box.big svg {
     stroke: var(--ink);
   }
-  /* Under the title: one stretch per entry, filling in its colour as it's done. */
-  .strip {
-    display: flex;
-    gap: 3px;
-    padding: 10px 16px 6px;
-  }
-  .strip span {
-    flex: 1;
-    height: 6px;
-    border-radius: var(--r-bar);
-    overflow: hidden;
-    background: color-mix(in oklab, var(--c) 22%, transparent);
-  }
-  .strip i {
-    display: block;
-    height: 100%;
-    background: var(--c);
-    transition: width 260ms ease-out;
-  }
   .done-head {
     min-height: 0;
     padding: 12px 0 4px;
@@ -315,8 +277,7 @@
     white-space: nowrap;
   }
   @media (prefers-reduced-motion: reduce) {
-    li.sorting,
-    .strip i {
+    li.sorting {
       transition: none;
     }
   }

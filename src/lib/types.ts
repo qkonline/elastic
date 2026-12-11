@@ -156,6 +156,27 @@ export interface Settings {
   endRemind: boolean;
   /** The length New task starts with, in minutes (0 = No time, which makes a check). */
   defLength: number;
+  /** The order of the cards on Today, top first (moved by holding a title bar). Shared. */
+  cardOrder: CardId[];
+}
+
+/** Today's cards that can be moved: Habits (when in a section of their own), Checklist, Projects, Timeline. */
+export type CardId = 'habits' | 'checklist' | 'projects' | 'timeline';
+export const CARDS: CardId[] = ['habits', 'checklist', 'projects', 'timeline'];
+/** A saved order made whole: known cards once each, any missing one in its usual place. */
+export function cardOrder(saved: unknown): CardId[] {
+  const got = (Array.isArray(saved) ? saved : []).filter(
+    (c, i, a): c is CardId => CARDS.includes(c as CardId) && a.indexOf(c) === i,
+  );
+  for (const c of CARDS)
+    if (!got.includes(c)) {
+      // A missing card goes after the one it usually follows.
+      const before = CARDS.slice(0, CARDS.indexOf(c))
+        .reverse()
+        .find((x) => got.includes(x));
+      got.splice(before ? got.indexOf(before) + 1 : 0, 0, c);
+    }
+  return got;
 }
 
 /** Template for a repeating item. Day items point at it through `seriesId`. */
@@ -306,6 +327,7 @@ export const SHARED_SETTINGS = [
   'reviewAt',
   'defLength',
   'habitsPlace',
+  'cardOrder',
 ] as const;
 
 /** The shared part of the settings. */
@@ -331,6 +353,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewAt: 18 * 60,
   endRemind: false,
   defLength: 0,
+  cardOrder: [...CARDS],
 };
 
 /** A colour's name, as people see it ('orange' is shown as Rose). */

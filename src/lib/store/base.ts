@@ -3,7 +3,7 @@
 import { type Ends } from '../repeat';
 import { type DayStats, isOver } from '../schedule';
 import type { Day, Habit, Hue, Item, Kind, Settings } from '../types';
-import { DEFAULT_SETTINGS } from '../types';
+import { cardOrder, DEFAULT_SETTINGS } from '../types';
 
 /** The full-screen moment after Start my day or End my day. */
 export type Celebration =
@@ -159,6 +159,7 @@ export function stored(s: Partial<Settings>): Settings {
   const out = { ...DEFAULT_SETTINGS, ...s };
   if (s.dayLength == null) out.dayLength = Math.max(60, out.defWrap - out.defStart);
   if (s.onboarded == null) out.onboarded = true;
+  out.cardOrder = cardOrder(out.cardOrder);
   return out;
 }
 

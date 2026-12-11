@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeItem, normalizeSettings } from './backup';
-import { DEFAULT_SETTINGS, hueColor, inkOn, isHue, sharedSettings } from './types';
+import { cardOrder, DEFAULT_SETTINGS, hueColor, inkOn, isHue, sharedSettings } from './types';
 
 describe('task colours', () => {
   it('accepts the five named colours and custom #rrggbb ones', () => {
@@ -34,5 +34,29 @@ describe('the length new tasks start with', () => {
     expect(normalizeSettings({ defLength: -5 }).defLength).toBe(0);
     expect(normalizeSettings({ defLength: 'x' }).defLength).toBe(0);
     expect(sharedSettings({ ...DEFAULT_SETTINGS, defLength: 30 })).toMatchObject({ defLength: 30 });
+  });
+});
+
+describe("the order of Today's cards", () => {
+  it("keeps a saved order, drops what it doesn't know, and puts a missing card in its usual place", () => {
+    expect(cardOrder(undefined)).toEqual(['habits', 'checklist', 'projects', 'timeline']);
+    expect(cardOrder(['timeline', 'checklist', 'habits', 'projects'])).toEqual([
+      'timeline',
+      'checklist',
+      'habits',
+      'projects',
+    ]);
+    expect(cardOrder(['timeline', 'nope', 'timeline', 'checklist'])).toEqual([
+      'habits',
+      'timeline',
+      'checklist',
+      'projects',
+    ]);
+    expect(normalizeSettings({ cardOrder: ['projects'] }).cardOrder).toEqual([
+      'habits',
+      'checklist',
+      'projects',
+      'timeline',
+    ]);
   });
 });

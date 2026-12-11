@@ -45,7 +45,7 @@
   import WrapUp from './components/WrapUp.svelte';
   import { dayGestures, gestures } from './lib/gestures.svelte';
   import { planner as P, type Sheet as SheetState } from './lib/planner.svelte';
-  import { untimed } from './lib/types';
+  import { cardOrder, untimed } from './lib/types';
   import { dockable, prefersDark, reducedMotion } from './lib/ui.svelte';
 
   // Changing day is a slideshow: the day on screen slides out one way while the next slides in
@@ -250,14 +250,18 @@
                   <!-- Before Start my day the plan is dimmed, but stays editable. -->
                   <div class="plan" class:waiting={P.startPending}>
                     <DayTimes />
-                    {#if P.settings.habitsPlace === 'separate'}
-                      <Checklist mode="habits" />
-                      <Checklist mode="checks" />
-                    {:else}
-                      <Checklist mode="both" />
-                    {/if}
-                    <Projects />
-                    {#if timed || !P.locked}<Timeline />{/if}
+                    <!-- The cards in the order picked by holding a title bar (Settings.cardOrder). -->
+                    {#each cardOrder(P.settings.cardOrder) as c (c)}
+                      {#if c === 'habits'}
+                        {#if P.settings.habitsPlace === 'separate'}<Checklist mode="habits" />{/if}
+                      {:else if c === 'checklist'}
+                        <Checklist mode={P.settings.habitsPlace === 'separate' ? 'checks' : 'both'} />
+                      {:else if c === 'projects'}
+                        <Projects />
+                      {:else if timed || !P.locked}
+                        <Timeline />
+                      {/if}
+                    {/each}
                     {#if somedayHere}<Someday />{/if}
                   </div>
                 {/if}
